@@ -137,8 +137,8 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			Request::input('field', []), //first level keys are language ids, second level are field names
 			(Request::file('field') == null ? [] : Request::file('field')), //first level keys are language ids, second level are field names
 			Auth::user()->id_user, 
-			config($this->getConfigPrefix() . '.add.language_independent_fields'), 
-			config($this->getConfigPrefix() . '.add.language_dependent_fields'), 
+			config($this->getConfigPrefix() . '.edit.language_independent_fields'), 
+			config($this->getConfigPrefix() . '.edit.language_dependent_fields'), 
 			$this->getRoutePrefix()
 		);
 	}
