@@ -53,6 +53,7 @@ return [
 				'type'     => 'single_line_text', 
 				'value'    => '', 
 				'required' => true, 
+				'nullable' => false, 
 			], 
 			[
 				'name'          => 'slug', 
@@ -64,6 +65,7 @@ return [
 				'name'  => 'meta_description', 
 				'type'  => 'meta_description', 
 				'value' => '', 
+				'nullable' => false, 
 			], 
 		], 
 		'language_independent_fields' => [
@@ -77,6 +79,7 @@ return [
 				'type'     => 'single_line_text', 
 				'value'    => '', 
 				'required' => true, 
+				'nullable' => false, 
 			], 
 			[
 				'name'          => 'slug', 
@@ -88,6 +91,7 @@ return [
 				'name'  => 'meta_description', 
 				'type'  => 'meta_description', 
 				'value' => '', 
+				'nullable' => false, 
 			], 
 		], 
 		'language_independent_fields' => [

@@ -288,6 +288,7 @@ class AdminHelper {
 				foreach ($fields[-1] as $field_name=>$field_value)
 				{
 					if ($field_name != $field['name']) continue;
+					if (($field['nullable'] ?? true) === false) continue;
 					
 					if ($field_value === '' && !($field['required'] ?? false))
 					{
