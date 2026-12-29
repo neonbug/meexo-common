@@ -127,7 +127,8 @@ class ResourceRepository {
 			$obj->$column_name = $value;
 		}
 	}
-	public function inflateObjectsWithValues($objects, $id_language)
+	// $column_names limits which columns are loaded; null loads all of them
+	public function inflateObjectsWithValues($objects, $id_language, $column_names = null)
 	{
 		$ids = [];
 		$id_to_idx = [];
@@ -149,7 +150,11 @@ class ResourceRepository {
 		$resources = Resource::where('table_name', $table_name)
 			->whereIn('id_row', $ids)
 			->where('id_language', $id_language)
-			->get();
+			->when($column_names !== null, function($query) use ($column_names) {
+				$query->whereIn('column_name', $column_names);
+			})
+			->toBase()
+			->get([ 'id_row', 'column_name', 'value' ]);
 		
 		foreach ($resources as $resource)
 		{

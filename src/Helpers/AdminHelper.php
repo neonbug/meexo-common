@@ -9,14 +9,15 @@ use Event;
 //TODO this class isn't very pretty; refactor!
 class AdminHelper {
 	
-	public function getListItems($repo_class)
+	// $column_names limits which language dependent columns are loaded; null loads all of them
+	public function getListItems($repo_class, $column_names = null)
 	{
 		$language      = App::make('Language');
 		$resource_repo = App::make('ResourceRepository');
 		$item_repo     = App::make($repo_class);
 		
 		$items = $item_repo->getForAdminList();
-		$resource_repo->inflateObjectsWithValues($items, $language->id_language);
+		$resource_repo->inflateObjectsWithValues($items, $language->id_language, $column_names);
 		
 		return $items;
 	}
@@ -162,15 +163,12 @@ class AdminHelper {
 	}
 	
 	//rendering
-	public function adminList($package_name, Array $title, Array $fields, $prefix, $repo_class, $top_routes = [])
+	public function adminList($package_name, Array $title, Array $fields, $prefix, $repo_class, $top_routes = [], 
+		Array $options = [])
 	{
-		$items = App::make('\Neonbug\Common\Helpers\AdminHelper')
-			->getListItems($repo_class);
-		
 		$params = [
 			'package_name' => $package_name, 
 			'title'        => $title, 
-			'items'        => $items, 
 			'fields'       => $fields, 
 			'add_route'    => $prefix . '::admin::add', 
 			'edit_route'   => $prefix . '::admin::edit', 
@@ -179,8 +177,21 @@ class AdminHelper {
 			'top_routes'   => $top_routes
 		];
 		
-		return App::make('\Neonbug\Common\Helpers\CommonHelper')
-			->loadAdminView('common', 'list', $params);
+		$common_helper = App::make('\Neonbug\Common\Helpers\CommonHelper');
+		$admin_helper  = App::make('\Neonbug\Common\Helpers\AdminHelper');
+		
+		// sites can have their own list view, which draws all items by itself
+		if (!AdminListTable::isPackageView($common_helper->resolveAdminViewName('common', 'list')))
+		{
+			$params['items'] = $admin_helper->getListItems($repo_class);
+			return $common_helper->loadAdminView('common', 'list', $params);
+		}
+		
+		$table = new AdminListTable($params, $options);
+		$params['items'] = $table->sortItems($admin_helper->getListItems($repo_class, $table->getColumnNames()));
+		$params['table'] = $table->getConfig($params['items']);
+		
+		return $common_helper->loadAdminView('common', 'list', $params);
 	}
 	
 	public function adminAdd($package_name, Array $title, Array $language_dependent_fields, 

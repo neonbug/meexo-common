@@ -27,6 +27,21 @@ return [
 	
 	'slug_routes_at_root' => false, 
 	
+	/*
+	|--------------------------------------------------------------------------
+	| Admin list
+	|--------------------------------------------------------------------------
+	|
+	| Newest items are shown first, 25 per page. To change that, add:
+	|
+	| 'page_size'    => 50,
+	| 'default_sort' => [ 'title' => 'asc' ],
+	|
+	| Set default_sort to FALSE to keep the order of items returned from the
+	| repository.
+	|
+	*/
+
 	'list' => [
 		'fields' => [
 			'{{ 'id_' . str_replace('\\', '', Str::snake($model_name)) }}' => [

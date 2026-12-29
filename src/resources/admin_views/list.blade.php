@@ -1,83 +1,61 @@
 @extends('common::admin')
 
+@php
+	$has_edit   = ($edit_route != null && Route::has($edit_route));
+	$has_delete = ($delete_route != null && Route::has($delete_route));
+	$has_order  = Route::has($package_name . '::admin::save-item-order');
+
+	$table_trans = [ 'content_link' => trans('common::admin.list.content-link') ];
+	foreach ([ 'no-items', 'range', 'previous', 'next', 'page', 'order-disabled', 'order-failed' ] as $key)
+	{
+		$table_trans[str_replace('-', '_', $key)] = trans('common::admin.list.table.' . $key);
+	}
+
+	$filter_label = trans('common::admin.list.table.filter');
+@endphp
+
 @section('head')
 	<script src="{{ cached_asset('vendor/common/admin_assets/js/app/list.js') }}"></script>
 	<script type="text/javascript">
 	var trans = {
 		errors: {
-			slug_empty: {!! json_encode(trans('common::admin.add.errors.slug-empty')) !!}, 
+			slug_empty: {!! json_encode(trans('common::admin.add.errors.slug-empty')) !!},
 			slug_already_exists: {!! json_encode(trans('common::admin.add.errors.slug-already-exists')) !!}
-		}, 
+		},
 		messages: {
-			deleted: {!! json_encode(trans('common::admin.add.messages.deleted')) !!}
-		}
+			deleted: {!! json_encode(trans('common::admin.add.messages.deleted')) !!},
+			delete_failed: {!! json_encode(trans('common::admin.list.table.delete-failed')) !!}
+		},
+		table: {!! json_encode($table_trans, JSON_HEX_TAG) !!}
 	};
 	var config = {
-		delete_route: {!! json_encode($delete_route === null || !Route::has($delete_route) ? 
-			null : route($delete_route)) !!}
+		edit_route: {!! json_encode($has_edit ? route($edit_route, [ 'ITEM_ID' ]) : null) !!},
+		delete_route: {!! json_encode($has_delete ? route($delete_route) : null) !!},
+		save_order_route: {!! json_encode($has_order ? route($package_name . '::admin::save-item-order') : null) !!},
+		table: {!! json_encode($table, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) !!}
 	};
-	
-	list.init(trans, config);
-	
-	@php
-		$col_count = sizeof(array_keys($fields));
-		if ($edit_route != null && Route::has($edit_route)) {
-			$col_count++;
-		}
-		if ($delete_route != null && Route::has($delete_route)) {
-			$col_count++;
-		}
-		if (Route::has($package_name . '::admin::save-item-order')) {
-			$col_count++;
-		}
-	@endphp
-	
-	@if (Route::has($package_name . '::admin::save-item-order'))
-		function reinitItemsSortable()
-		{
-			$('.items-table > tbody').sortable({
-				handle: '.items-order-handle',
-				forcePlaceholderSize: true,
-				placeholder: '<tr style="display: table-row;"><td colspan="{{ $col_count }}" style="background-color: #f2711c2b;"></td></tr>',
-				items: 'tr',
-			});
-			$('.items-table > tbody').on('sortupdate', function() {
-				$.post({!! json_encode(route($package_name . '::admin::save-item-order')) !!}, {
-					ids: $('.items-table > tbody > tr').toArray().map(item => item.dataset.idItem).join(','),
-				}, function(data) {});
-			});
-		}
 
-		$(document).ready(function() {
-			reinitItemsSortable();
-		});
-	@endif
+	list.init(trans, config);
 	</script>
-	
+
 	<?php
 	$unique_types = [];
-	
+
 	foreach ($fields as $field_name=>$field) {
-		$type = (stripos($field['type'], '::') !== false ? $field['type'] : 
+		$type = (stripos($field['type'], '::') !== false ? $field['type'] :
 			'common_admin::list_fields.' . $field['type']);
 		if (!in_array($type, $unique_types)) $unique_types[] = $type;
 	}
 	?>
-	
+
 	@foreach ($unique_types as $type)
 		@if (view()->exists($type . '--head'))
-			@include($type . '--head', [ 
-				'package_name' => $package_name, 
-				'route_prefix' => $route_prefix, 
+			@include($type . '--head', [
+				'package_name' => $package_name,
+				'route_prefix' => $route_prefix,
 			])
 		@endif
 	@endforeach
-	
-	<style type="text/css">
-	.ui.button.items-order-handle {
-		cursor: move;
-	}
-	</style>
 @stop
 
 @section('content')
@@ -86,72 +64,102 @@
 			<i class="plus icon"></i> {{ trans('common::admin.list.add-action') }}
 		</a>
 	@endif
-	
+
 	@foreach (($top_routes ?? []) as $top_route)
 		<a href="{{ $top_route['route'] }}" class="ui large label grey">
 			<i class="{{ $top_route['icon'] }}"></i> {{ $top_route['title'] }}
 		</a>
 	@endforeach
 
-	<table class="ui striped padded table unstackable items-table">
-		<thead>
-			<tr>
-				@if ($edit_route != null && Route::has($edit_route))
-					<th>{{ trans('common::admin.list.edit-action') }}</th>
-				@endif
-				@if ($delete_route != null && Route::has($delete_route))
-					<th>{{ trans('common::admin.list.delete-action') }}</th>
-				@endif
-				@foreach ($fields as $field_name=>$field)
-					<?php
-					$cls = (!array_key_exists('important', $field) || $field['important'] === true ? 
-						'' : 'desktop-only');
-					?>
-					<th class="{{ $cls }}">{{ trans($package_name . '::admin.list.field-title.' . $field_name) }}</th>
-				@endforeach
-				@if (Route::has($package_name . '::admin::save-item-order'))
-					<th>{{ trans('common::admin.list.field-title.ord') }}</th>
-				@endif
-			</tr>
-		</thead>
-		<tbody>
-			@foreach ($items as $item)
-				<tr data-id-item="{{ $item->{$item->getKeyName()} }}">
-					@if ($edit_route != null && Route::has($edit_route))
-						<td class="collapsing">
-							<a href="{{ route($edit_route, [ $item->{$item->getKeyName()} ]) }}" 
-								class="ui label blue only-icon"><i class="write icon"></i></a>
-						</td>
+	{{-- rows, pages and states of controls are drawn by list.js --}}
+	<div class="items-list">
+		<div class="list-toolbar">
+			<div class="ui icon input list-search">
+				<input type="search" placeholder="{{ trans('common::admin.list.table.search') }}"
+					aria-label="{{ trans('common::admin.list.table.search') }}" />
+				<i class="search icon"></i>
+			</div>
+			<button type="button" class="ui basic button list-clear" style="display: none;">
+				<i class="remove icon"></i>
+				{{ trans('common::admin.list.table.' . ($table['manual_order'] ? 'clear-all' : 'clear')) }}
+			</button>
+		</div>
+
+		<table class="ui striped padded table unstackable items-table">
+			<thead>
+				<tr>
+					@if ($has_edit)
+						<th>{{ trans('common::admin.list.edit-action') }}</th>
 					@endif
-					@if ($delete_route != null && Route::has($delete_route))
-						<td class="collapsing">
-							<a href="#" class="ui label red only-icon delete-item" 
-								data-id-item="{{ $item->{$item->getKeyName()} }}"><i class="trash icon"></i></a>
-						</td>
+					@if ($has_delete)
+						<th>{{ trans('common::admin.list.delete-action') }}</th>
 					@endif
-					@foreach ($fields as $field_name=>$field)
-						<?php
-						$cls = (!array_key_exists('important', $field) || $field['important'] === true ? 
-						'' : 'desktop-only');
-						
-						$type = (stripos($field['type'], '::') !== false ? $field['type'] : 
-							'common_admin::list_fields.' . $field['type']);
-						?>
-						<td class="{{ $cls }}">
-							@include($type, 
-								[ 'item' => $item, 'field_name' => $field_name, 'field' => $field, 
-									'route_prefix' => $route_prefix ])
-						</td>
+					@foreach ($table['columns'] as $i=>$column)
+						<th class="{{ $column['important'] ? '' : 'desktop-only' }}" data-column="{{ $i }}">
+							@if (in_array($column['type'], [ 'image', 'content-link' ]))
+								{{ $column['title'] }}
+							@else
+								<button type="button" class="list-sort">{{ $column['title'] }} <i class="sort icon"></i></button>
+							@endif
+						</th>
 					@endforeach
-					@if (Route::has($package_name . '::admin::save-item-order'))
-						<td>
-							<button class="ui icon button items-order-handle" type="button" draggable="true">&#x21C5;</button>
-						</td>
+					@if ($has_order)
+						<th>{{ trans('common::admin.list.field-title.ord') }}</th>
 					@endif
 				</tr>
-			@endforeach
-		</tbody>
-	</table>
+				<tr class="list-filters desktop-only">
+					@if ($has_edit)
+						<th></th>
+					@endif
+					@if ($has_delete)
+						<th></th>
+					@endif
+					@foreach ($table['columns'] as $i=>$column)
+						<th>
+							@if ($column['type'] == 'boolean')
+								<select data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}">
+									<option value="">{{ trans('common::admin.list.table.all') }}</option>
+									<option value="1">{{ trans('common::admin.list.table.yes') }}</option>
+									<option value="0">{{ trans('common::admin.list.table.no') }}</option>
+								</select>
+							@elseif ($column['type'] == 'date')
+								@foreach ([ 'from', 'to' ] as $date)
+									<label>
+										<span>{{ trans('common::admin.list.table.' . $date) }}</span>
+										<input type="date" data-column="{{ $i }}" data-date="{{ $date }}"
+											aria-label="{{ $filter_label }}: {{ $column['title'] }}, {{ trans('common::admin.list.table.' . $date) }}" />
+									</label>
+								@endforeach
+							@elseif (!in_array($column['type'], [ 'image', 'content-link' ]))
+								<input type="text" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
+							@endif
+						</th>
+					@endforeach
+					@if ($has_order)
+						<th></th>
+					@endif
+				</tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+
+		<div class="list-footer">
+			<div class="list-range" aria-live="polite"></div>
+			<div class="ui pagination menu list-pages" style="display: none;"></div>
+			<label class="list-page-size">
+				{{ trans('common::admin.list.table.rows-per-page') }}
+				<select>
+					@foreach ($table['page_sizes'] as $size)
+						<option value="{{ $size }}">{{ $size }}</option>
+					@endforeach
+					@if ($table['manual_order'] || $table['page_size'] == 0)
+						<option value="0">{{ trans('common::admin.list.table.all') }}</option>
+					@endif
+				</select>
+			</label>
+		</div>
+	</div>
+
 	<div class="ui small modal delete-item-modal">
 		<div class="content">
 			{{ trans('common::admin.list.delete-confirmation-message') }}

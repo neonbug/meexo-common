@@ -30,7 +30,9 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$this->getListTitle(), 
 			config($this->getConfigPrefix() . '.list.fields'), 
 			$this->getRoutePrefix(), 
-			$this->getRepository()
+			$this->getRepository(), 
+			[], 
+			config($this->getConfigPrefix() . '.list')
 		);
 	}
 	
