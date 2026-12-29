@@ -80,7 +80,7 @@ class AuthController extends Controller {
 		
 		if ($request->ajax() || $request->wantsJson())
 		{
-			throw new \Illuminate\Http\Exception\HttpResponseException(
+			throw new \Illuminate\Http\Exceptions\HttpResponseException(
 				new \Illuminate\Http\JsonResponse([ 'username' => 'Wrong username or password' ], 422)
 			);
 		}

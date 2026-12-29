@@ -1,6 +1,7 @@
 <?php namespace Neonbug\Common\Handlers\Events;
 
 use App;
+use Str;
 
 class SlugEventHandler
 {
@@ -34,7 +35,7 @@ class SlugEventHandler
 				{
 					if ($field_name == $generate_from)
 					{
-						$slug = str_slug($field_value);
+						$slug = Str::slug($field_value);
 						$duplicate_idx = 0;
 						while (true)
 						{

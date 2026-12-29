@@ -5,6 +5,8 @@
 	"license": "MIT",
 	"type": "library",
 	"require": {
+		"php": "^7.3|^8.0",
+		"illuminate/support": "^8.0",
 		"bkwld/croppa": "~4.0",
 		"flowjs/flow-php-server": "^1.0.3",
 		"google/apiclient": "^1.1",
