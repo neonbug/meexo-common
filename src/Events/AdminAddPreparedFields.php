@@ -1,9 +1,8 @@
 <?php namespace Neonbug\Common\Events;
 
-use App\Events\Event;
 use Illuminate\Queue\SerializesModels;
 
-class AdminAddPreparedFields extends Event {
+class AdminAddPreparedFields {
 
 	use SerializesModels;
 	

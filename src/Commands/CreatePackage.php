@@ -157,7 +157,8 @@ class CreatePackage extends Command {
 			realpath($packages_path . $name . '/' . $trans_dir . 'admin.php') . ' and ' . 
 			realpath($packages_path . $name . '/' . $trans_dir . 'frontend.php') . ', ');
 		$this->line(($step_idx++) . ') add ' . $namespace . '\\' . $name . '\Providers\ServiceProvider::class to ' . 
-			'$package_providers array in file /config/app.php, ');
+			'$package_providers array in file ' . 
+			(file_exists(base_path('bootstrap/providers.php')) ? '/bootstrap/providers.php' : '/config/app.php') . ', ');
 		
 		if ($is_neonbug_package)
 		{

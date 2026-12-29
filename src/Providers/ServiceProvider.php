@@ -43,6 +43,19 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 			__DIR__.'/../config/file_manager.php' => config_path('neonbug/file_manager.php'),
 		]);
 		
+		//================
+		//== MIDDLEWARE ==
+		//================
+		$middleware = [
+			'auth.admin' => \Neonbug\Common\Http\Middleware\AuthenticateAdmin::class,
+			'admin.menu' => \Neonbug\Common\Http\Middleware\AdminMenu::class,
+			'online'     => \Neonbug\Common\Http\Middleware\Online::class,
+		];
+		foreach (array_diff_key($middleware, Route::getMiddleware()) as $alias => $class) // site can have its own
+		{
+			Route::aliasMiddleware($alias, $class);
+		}
+
 		//============
 		//== ROUTES ==
 		//============
@@ -188,6 +201,11 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		//===========
 		//== BINDS ==
 		//===========
+		$this->commands([
+			\Neonbug\Common\Commands\CreatePackage::class,
+			\Neonbug\Common\Commands\AdminVendorPublish::class,
+		]);
+
 		$this->app->extend(\Illuminate\Foundation\Console\RouteCacheCommand::class, function($command, $app) {
 			return new \Neonbug\Common\Commands\RouteCache($app['files']);
 		});
