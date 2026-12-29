@@ -14,7 +14,8 @@ class AdminVendorPublish extends \Illuminate\Foundation\Console\VendorPublishCom
      *
      * @var string
      */
-    protected $signature = 'vendor:publish-admin {--force : Overwrite any existing files.}
+    protected $signature = 'vendor:publish-admin {--existing : Publish and overwrite only the files that have already been published}
+            {--force : Overwrite any existing files.}
             {--provider= : The service provider that has assets you want to publish.}
             {--tag=* : One or many tags that have assets you want to publish.}';
 
