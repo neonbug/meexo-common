@@ -301,7 +301,6 @@ export function createListTable($container, trans, config)
 			.replace(':from', page_index * size + 1)
 			.replace(':to', Math.min((page_index + 1) * size, total))
 			.replace(':total', total));
-		$('.list-clear', $container).toggle(hasFilters());
 		
 		// first, last and pages around the current one
 		const pages = [];
@@ -383,11 +382,6 @@ export function createListTable($container, trans, config)
 				const filters = getState().columnFilters.filter(function(filter) { return filter.id != column; });
 				table.setColumnFilters(value == '' ? filters : filters.concat([ { id: column, value: value } ]));
 			});
-		});
-		
-		$container.on('click', '.list-clear', function() {
-			changeFilter(function() { table.setColumnFilters([]); });
-			setInputs();
 		});
 		
 		$table.on('click', '.list-sort', function() {

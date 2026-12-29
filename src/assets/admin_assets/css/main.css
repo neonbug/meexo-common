@@ -289,15 +289,10 @@ body
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
-		min-height: 34px;
 	}
 		.list-toolbar > .label
 		{
 			margin: 0px;
-		}
-		.list-toolbar > .list-clear
-		{
-			cursor: pointer;
 		}
 	.items-list .list-sort
 	{

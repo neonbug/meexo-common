@@ -73,12 +73,6 @@
 					<i class="{{ $top_route['icon'] }}"></i> {{ $top_route['title'] }}
 				</a>
 			@endforeach
-
-			@if (!$table['manual_order'])
-				<button type="button" class="ui large basic label list-clear" style="display: none;">
-					<i class="remove icon"></i> {{ trans('common::admin.list.table.clear') }}
-				</button>
-			@endif
 		</div>
 
 		<table class="ui striped padded table unstackable items-table">
