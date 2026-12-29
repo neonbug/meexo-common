@@ -108,7 +108,7 @@ function markSlugField(slug_field, is_error) {
 	}
 }
 
-var validation_selector = '.validation-required, .validation-int, .validation-image-required';
+var validation_selector = '.validation-required, .validation-int, .validation-image-required, .validation-file-type';
 function initValidation() {
 	$(validation_selector).change(function() {
 		validateItem($(this));
@@ -167,6 +167,17 @@ function validateItem(item) {
 		}
 	}
 	
+	if (item.hasClass('validation-file-type') && item.val().length > 0)
+	{
+		var extensions = item.attr('accept').split(',');
+		var filename   = item.val().toLowerCase();
+		if (!extensions.some(function(extension) { return filename.endsWith(extension); }))
+		{
+			error = app_data.trans.errors.validation_file_type
+				.replace(':extensions', extensions.join(', ').replaceAll('.', ''));
+		}
+	}
+
 	if (error == '')
 	{
 		field.removeClass('error');

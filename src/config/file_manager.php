@@ -55,7 +55,8 @@ return [
 
 		'default_language' => 'en_EN',
 
-		// only files with these extensions can be uploaded
+		// only files with these extensions can be uploaded; also applies to image and file fields in admin forms, unless a
+		// field has its own allowed_extensions (image fields and galleries use extensions of the "images" type above)
 		'ext_img'   => array_merge($images, [ 'svg' ]),
 		'ext_file'  => [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'pps', 'ppsx', 'odt', 'ods', 'odp', 'rtf',
 			'txt', 'csv', 'log', 'xml', 'json', 'css', 'epub', 'ics', 'vcf', 'kml', 'gpx', 'psd', 'ai', 'eps', 'dwg', 'dxf' ],

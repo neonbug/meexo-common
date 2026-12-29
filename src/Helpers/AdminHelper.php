@@ -5,6 +5,7 @@ use Str;
 use Cache;
 use Request;
 use Event;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 //TODO this class isn't very pretty; refactor!
 class AdminHelper {
@@ -309,6 +310,18 @@ class AdminHelper {
 			}
 		}
 		
+		// don't save anything if any of the files can't be uploaded
+		$file_errors = $this->validateFiles($files, $language_independent_fields, $language_dependent_fields);
+		if (sizeof($file_errors) > 0)
+		{
+			// thrown, so that controllers don't continue as if the item was saved
+			throw new HttpResponseException(
+				redirect(route($prefix . '::admin::' . $route_postfix,
+					($is_add ? [] : [ $item->{$item->getKeyName()} ])))
+					->withErrors($file_errors)
+			);
+		}
+
 		// handle files
 		$file_fields = $this->handleFileUpload($fields, $files, $prefix);
 		
@@ -423,6 +436,30 @@ class AdminHelper {
 			]);
 	}
 	
+	protected function validateFiles(Array $files, Array $language_independent_fields, Array $language_dependent_fields)
+	{
+		$upload_helper = App::make('\Neonbug\Common\Helpers\UploadHelper');
+		$errors = [];
+
+		foreach ($files as $id_language=>$file_fields)
+		{
+			$fields = array_column($id_language == -1 ? $language_independent_fields : $language_dependent_fields, null, 'name');
+
+			foreach ($file_fields as $field_name=>$file)
+			{
+				if ($file == null) continue;
+
+				$field = $fields[$field_name] ?? [];
+				if ($upload_helper->isAllowed($file->getClientOriginalName(), $field)) continue;
+
+				$errors[] = $file->getClientOriginalName() . ': ' . trans('common::admin.add.errors.validation.file-type',
+					[ 'extensions' => implode(', ', $upload_helper->getAllowedExtensions($field)) ]);
+			}
+		}
+
+		return $errors;
+	}
+
 	protected function handleFileUpload(Array $fields, Array $files, $directory)
 	{
 		$new_fields = [];
@@ -454,7 +491,7 @@ class AdminHelper {
 				if ($files[$id_language][$field_name] == null) continue;
 				if (!$file->isValid()) continue;
 				
-				$filename = $file->getClientOriginalName();
+				$filename = App::make('\Neonbug\Common\Helpers\UploadHelper')->cleanFilename($file->getClientOriginalName());
 				//TODO we shouldn't know of 'uploads' directory here; move it to a config or sth
 				
 				if (file_exists('uploads/' . $directory . '/' . $filename))

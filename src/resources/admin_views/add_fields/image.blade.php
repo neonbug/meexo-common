@@ -9,7 +9,8 @@
 	<td>
 		<div class="field" data-name="field[{{ $id_language }}][{{ $field['name'] }}]">
 			<input type="file" name="field[{{ $id_language }}][{{ $field['name'] }}]" data-name="{{ $field['name'] }}"
-				class="{{ array_key_exists('required', $field) && $field['required'] === true ? 
+				accept="{{ App::make('\Neonbug\Common\Helpers\UploadHelper')->getAcceptAttribute($field) }}"
+				class="validation-file-type {{ array_key_exists('required', $field) && $field['required'] === true ? 
 					'validation-image-required' : '' }}" />
 			<div class="error-label ui pointing red basic label"></div>
 			
