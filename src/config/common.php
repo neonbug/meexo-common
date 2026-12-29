@@ -4,6 +4,21 @@ return [
 	
 	/*
 	|--------------------------------------------------------------------------
+	| Offline Switch
+	|--------------------------------------------------------------------------
+	|
+	| Set APP_ONLINE=false in .env to hide the public part of the site. Admin
+	| area stays accessible. If you cache the config, run config:cache again
+	| after changing it.
+	|
+	| To change the page visitors see, create resources/views/offline.blade.php
+	|
+	*/
+	
+	'online' => env('APP_ONLINE', true), 
+	
+	/*
+	|--------------------------------------------------------------------------
 	| Languages Configuration
 	|--------------------------------------------------------------------------
 	|

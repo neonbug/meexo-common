@@ -182,6 +182,7 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 	 */
 	public function register()
 	{
+		$this->mergeConfigFrom(__DIR__.'/../config/common.php', 'neonbug.common'); // sites can have an older config
 		$this->mergeConfigFrom(__DIR__.'/../config/file_manager.php', 'neonbug.file_manager');
 		
 		//===========
