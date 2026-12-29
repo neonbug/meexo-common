@@ -18,8 +18,8 @@ class AdminController extends Controller {
 
 	public function index()
 	{
-		$google_account = Config::get('neonbug.common.analytics.google_account');
-		$analytics_supported = ($google_account != null && $google_account != '');
+		$property_id = Config::get('neonbug.common.analytics.property_id');
+		$analytics_supported = ($property_id != null && $property_id != '');
 		
 		return App::make('\Neonbug\Common\Helpers\CommonHelper')
 			->loadView(static::PACKAGE_NAME . '_admin', 'index', [
@@ -29,15 +29,11 @@ class AdminController extends Controller {
 	
 	public function getAnalyticsData()
 	{
-		$google_account     = Config::get('neonbug.common.analytics.google_account');
-		$google_certificate = Config::get('neonbug.common.analytics.google_certificate');
-		$default_profile_id = Config::get('neonbug.common.analytics.default_profile_id');
+		$property_id = Config::get('neonbug.common.analytics.property_id');
+		$key_file    = Config::get('neonbug.common.analytics.key_file');
 		
-		$google_analytics_repo = new \Neonbug\Common\Repositories\GoogleAnalyticsRepository(
-			$google_account, 
-			$google_certificate
-		);
-		$rows = $google_analytics_repo->getDailyForLastThirtyDays($default_profile_id);
+		$google_analytics_repo = new \Neonbug\Common\Repositories\GoogleAnalyticsRepository($key_file);
+		$rows = $google_analytics_repo->getDailyForLastThirtyDays($property_id);
 		
 		return [ 
 			'total_sessions' => array_reduce($rows, function($c, $item) { return $c + $item['sessions']; }, 0), 

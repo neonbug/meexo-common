@@ -23,36 +23,29 @@ return [
 	| Analytics Configuration
 	|--------------------------------------------------------------------------
 	|
-	| Set your Google account and Google certificate you received in 
-	| Developers Console.
+	| Google Analytics 4.
 	|
-	| Google account should be in the form of 
-	| RANDOM_LETTERS@developer.gserviceaccount.com, 
-	| Google certificate should be the full path to a .p12 certificate.
+	| Measurement Id is used for counting visits. You can find it in Google
+	| Analytics under Admin > Data streams. It looks like this: G-AB12CD34EF
 	|
-	| To receive your account and certificate, please follow instructions at 
-	| https://developers.google.com/analytics/devguides/reporting/core/v3/quickstart/service-php
+	| Property Id and key file are used for showing visits on the dashboard.
 	|
-	| You also need to set a Default Profile Id, which is an 8 digit number, 
-	| identifying a Google Analytics account.
-	| Example: if your Google Analytics account is UA-41534519-1, 
-	| your Default Profile Id should be 41534519.
-	| 
-	| Example:
-	| 'google_account'     => '36744352652-aekjq1eiq7q4ojqhpbfa8op8p0f7dmdu@developer.gserviceaccount.com', 
-	| 'google_certificate' => __DIR__ . '/../../resources/assets/analytics_key.p12', 
-	| 'default_profile_id' => '41764974'
-	| 
-	| When adding a new service account in Google Cloud Console, it doesn't need any permissions.
-	| 
-	| Afterwards, add a new user to your Google Analytics property with permission Read & Analyze.
+	| Property Id is a number, which you can find in Google Analytics under
+	| Admin > Property details.
+	|
+	| Key file is a JSON key of a service account:
+	| - in Google Cloud Console, enable Google Analytics Data API
+	| - add a service account (it doesn't need any permissions)
+	| - add a JSON key to it and save the file to resources/assets
+	| - in Google Analytics, add the service account's email address to your
+	|   property under Admin > Property access management, with role Viewer
 	|
 	*/
 	
 	'analytics' => [
-		'google_account'     => env('GOOGLE_ANALYTICS_ACCOUNT', ''), 
-		'google_certificate' => __DIR__ . '/../../resources/assets/' . env('GOOGLE_ANALYTICS_CERTIFICATE_NAME', ''), 
-		'default_profile_id' => env('GOOGLE_ANALYTICS_DEFAULT_PROFILE_ID', '')
+		'measurement_id' => env('GOOGLE_ANALYTICS_MEASUREMENT_ID', ''), 
+		'property_id'    => env('GOOGLE_ANALYTICS_PROPERTY_ID', ''), 
+		'key_file'       => __DIR__ . '/../../resources/assets/' . env('GOOGLE_ANALYTICS_KEY_FILE_NAME', '')
 	], 
 	
 ];

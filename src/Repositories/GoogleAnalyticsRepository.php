@@ -1,152 +1,76 @@
 <?php namespace Neonbug\Common\Repositories;
 
+use Google\Auth\Credentials\ServiceAccountCredentials;
+use Google\Auth\HttpHandler\HttpHandlerFactory;
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
+
 class GoogleAnalyticsRepository {
-	
-	protected $service_account_email;
+
+	const SCOPE   = 'https://www.googleapis.com/auth/analytics.readonly';
+	const API_URL = 'https://analyticsdata.googleapis.com/v1beta/';
+
 	protected $key_file_location;
-	protected $api_client;
-	
-	function __construct($service_account_email, $key_file_location)
+	protected $http_client;
+
+	function __construct($key_file_location, ?ClientInterface $http_client = null)
 	{
-		$this->service_account_email = $service_account_email;
-		$this->key_file_location     = $key_file_location;
+		$this->key_file_location = $key_file_location;
+		$this->http_client       = $http_client ?: new Client([ 'timeout' => 30 ]);
 	}
-	
-	protected function getApiClient()
+
+	protected function getAccessToken()
 	{
-		if ($this->api_client == null)
-		{
-			$service_account_email = $this->service_account_email;
-			$key_file_location = $this->key_file_location;
-			
-			$client = new \Google_Client();
-			$client->setApplicationName("Meexo CMS");
-			$client->setCache(new \Google_Cache_Null($client));
-			$analytics = new \Google_Service_Analytics($client);
-			
-			$key = file_get_contents($key_file_location);
-			$cred = new \Google_Auth_AssertionCredentials(
-				$service_account_email,
-				array(\Google_Service_Analytics::ANALYTICS_READONLY),
-				$key
-			);
-			$client->setAssertionCredentials($cred);
-			if ($client->getAuth()->isAccessTokenExpired())
-			{
-				$client->getAuth()->refreshTokenWithAssertion($cred);
-			}
-			
-			$this->api_client = $analytics;
-		}
-		
-		return $this->api_client;
+		$credentials = new ServiceAccountCredentials(self::SCOPE, $this->key_file_location);
+		$token = $credentials->fetchAuthToken(HttpHandlerFactory::build($this->http_client));
+
+		return $token['access_token'];
 	}
-	
-	protected function getFirstProfileId(&$analytics)
+
+	protected function runReport($property_id, array $report)
 	{
-		$accounts = $analytics->management_accounts->listManagementAccounts();
-		
-		if (sizeof($accounts->getItems()) > 0)
-		{
-			$items = $accounts->getItems();
-			$first_account_id = $items[0]->getId();
-			
-			$properties = $analytics->management_webproperties->listManagementWebproperties($first_account_id);
-			
-			if (sizeof($properties->getItems()) > 0)
-			{
-				$items = $properties->getItems();
-				$first_property_id = $items[0]->getId();
-				
-				$profiles = $analytics->management_profiles
-					->listManagementProfiles($first_account_id, $first_property_id);
-				
-				if (sizeof($profiles->getItems()) > 0)
-				{
-					$items = $profiles->getItems();
-					
-					return $items[0]->getId();
-				} else {
-					throw new Exception('No views (profiles) found for this user.');
-				}
-			} else {
-				throw new Exception('No properties found for this user.');
-			}
-		} else {
-			throw new Exception('No accounts found for this user.');
-		}
-	}
-	
-	//41534519 -> 73241329
-	protected function getProfileIdByTrackingId(&$analytics, $tracking_id)
-	{
-		$accounts = $analytics->management_accounts->listManagementAccounts();
-		
-		foreach ($accounts->getItems() as $item)
-		{
-			$account_id = $item->getId();
-			if ($account_id != $tracking_id) continue;
-			
-			$properties = $analytics->management_webproperties->listManagementWebproperties($account_id);
-			
-			if (sizeof($properties->getItems()) > 0)
-			{
-				$items = $properties->getItems();
-				$first_property_id = $items[0]->getId();
-				
-				$profiles = $analytics->management_profiles
-					->listManagementProfiles($account_id, $first_property_id);
-				
-				if (sizeof($profiles->getItems()) > 0)
-				{
-					$items = $profiles->getItems();
-					return $items[0]->getId();
-				}
-			}
-		}
-		
-		return null;
-	}
-	
-	protected function getResults(&$analytics, $profile_id)
-	{
-	}
-	
-	public function getDailyForLastThirtyDays($tracking_id)
-	{
-		$client = $this->getApiClient();
-		
-		$profile_id = $this->getProfileIdByTrackingId($client, $tracking_id);
-		
-		$results = $client->data_ga->get(
-			'ga:' . $profile_id, 
-			date('Y-m-d', time() - 30*24*60*60), 
-			'yesterday', 
-			'ga:sessions,ga:pageviews', 
-			[ 'dimensions' => 'ga:date' ]
+		$response = $this->http_client->request(
+			'POST',
+			self::API_URL . 'properties/' . rawurlencode($property_id) . ':runReport',
+			[
+				'headers' => [ 'Authorization' => 'Bearer ' . $this->getAccessToken() ],
+				'json'    => $report
+			]
 		);
-		
-		$rows = $results->getRows();
-		if ($rows === null)
-		{
-			$rows = [];
-		}
-		
+
+		return json_decode((string)$response->getBody(), true);
+	}
+
+	public function getDailyForLastThirtyDays($property_id)
+	{
+		// Google leaves out days without visits, so start with zeros for all days
 		$items = [];
+		for ($i = 30; $i >= 1; $i--)
+		{
+			$date = date('Ymd', strtotime('-' . $i . ' days'));
+			$items[$date] = [ 'date' => $date, 'sessions' => 0, 'views' => 0 ];
+		}
+
+		$report = $this->runReport($property_id, [
+			'dateRanges' => [ [
+				'startDate' => date('Y-m-d', strtotime('-30 days')),
+				'endDate'   => date('Y-m-d', strtotime('-1 day'))
+			] ],
+			'dimensions' => [ [ 'name' => 'date' ] ],
+			'metrics'    => [ [ 'name' => 'sessions' ], [ 'name' => 'screenPageViews' ] ]
+		]);
+
+		$rows = isset($report['rows']) ? $report['rows'] : [];
 		foreach ($rows as $row)
 		{
-			if (mb_strlen($row[0]) != 8) continue;
-			
-			//$date = mb_substr($row[0], 0, 4) . '-' . mb_substr($row[0], 4, 2) . '-' . mb_substr($row[0], 6, 2);
-			
-			$items[] = [ 
-				'date'     => $row[0], //$date, 
-				'sessions' => intval($row[1]), 
-				'views'    => intval($row[2])
-			];
+			$date = $row['dimensionValues'][0]['value'];
+			if (!isset($items[$date])) continue;
+
+			$items[$date]['sessions'] = intval($row['metricValues'][0]['value']);
+			$items[$date]['views']    = intval($row['metricValues'][1]['value']);
 		}
-		
-		return $items;
+
+		return array_values($items);
 	}
-	
+
 }

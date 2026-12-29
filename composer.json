@@ -7,7 +7,8 @@
 	"require": {
 		"bkwld/croppa": "~4.0",
 		"flowjs/flow-php-server": "^1.0.3",
-		"google/apiclient": "^1.1",
+		"google/auth": "^1.18",
+		"guzzlehttp/guzzle": "^6.3|^7.0",
 		"sendgrid/sendgrid": "^7.5.1"
 	},
 	"autoload": {
