@@ -95,7 +95,7 @@
 						<th>{{ trans('common::admin.list.delete-action') }}</th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
-						<th class="{{ $column['important'] ? '' : 'desktop-only' }}" data-column="{{ $i }}">
+						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }}" data-column="{{ $i }}">
 							@if (in_array($column['type'], [ 'image', 'content-link' ]))
 								{{ $column['title'] }}
 							@else
@@ -115,7 +115,7 @@
 						<th></th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
-						<th>
+						<th class="{{ $column['is_id'] ? 'list-id' : '' }}">
 							@if ($column['type'] == 'boolean')
 								<input type="checkbox" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
 							@elseif (!in_array($column['type'], [ 'date', 'image', 'content-link' ]))

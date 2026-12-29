@@ -349,6 +349,14 @@ body
 			vertical-align: middle;
 			cursor: pointer;
 		}
+	.ui.table.items-table > thead > tr > th.list-id
+	{
+		width: 1px; /* as narrow as its filter */
+	}
+		.list-filters .list-id input[type="text"]
+		{
+			width: 70px;
+		}
 	.items-table .list-date
 	{
 		white-space: nowrap;

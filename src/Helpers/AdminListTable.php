@@ -121,19 +121,21 @@ class AdminListTable {
 	 */
 	public function getConfig($items)
 	{
+		$key_name = ($items->isEmpty() ? null : $items->first()->getKeyName());
+		
 		$columns = [];
 		foreach ($this->fields as $field_name=>$field)
 		{
 			$columns[] = [
 				'name'      => $field_name,
 				'title'     => trans($this->params['package_name'] . '::admin.list.field-title.' . $field_name),
+				'is_id'     => $field_name === $key_name,
 				'type'      => $field['type'],
 				'html'      => $this->views[$field_name] !== null,
 				'important' => !array_key_exists('important', $field) || $field['important'] === true
 			];
 		}
 
-		$key_name     = ($items->isEmpty() ? null : $items->first()->getKeyName());
 		$manual_order = $this->hasManualOrder();
 		$page_size    = (array_key_exists('page_size', $this->options) ? intval($this->options['page_size']) :
 			static::DEFAULT_PAGE_SIZE);

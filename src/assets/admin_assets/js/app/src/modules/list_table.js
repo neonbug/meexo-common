@@ -20,6 +20,12 @@ export function normalize(value)
 	return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').trim();
 }
 
+// dates can be searched with or without spaces
+function normalizeFor(column, value)
+{
+	return (column.type == 'date' ? normalize(value).replace(/\s/g, '') : normalize(value));
+}
+
 export function formatDate(value, pattern)
 {
 	const match = /^(\d+)-(\d+)-(\d+)/.exec(value);
@@ -62,7 +68,7 @@ function prepareRow(row, config, trans)
 		if (column.type == 'boolean') value = (value ? 1 : 0);
 		
 		item.values.push(value);
-		item.texts.push(text === null || column.type == 'boolean' ? null : normalize(text));
+		item.texts.push(text === null || column.type == 'boolean' ? null : normalizeFor(column, text));
 		item.html.push(html);
 	});
 	
@@ -225,7 +231,8 @@ export function createListTable($container, trans, config)
 			return ![ 'boolean', 'image', 'content-link' ].includes(columns[Number(column.id)].type);
 		}, 
 		globalFilterFn: function(row, column_id, value) {
-			return row.original.texts[Number(column_id)].includes(normalize(value));
+			const i = Number(column_id);
+			return row.original.texts[i].includes(normalizeFor(columns[i], value));
 		}, 
 		autoResetPageIndex: false, 
 		initialState: state
