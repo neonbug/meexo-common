@@ -157,7 +157,7 @@ class browser extends uploader {
             $this->sendDefaultThumb();
 
         $dir = $this->getDir();
-        $file = "{$this->thumbsTypeDir}/{$_GET['dir']}/${_GET['file']}";
+        $file = "{$this->thumbsTypeDir}/{$_GET['dir']}/{$_GET['file']}";
 
         // Create thumbnail
         if (!is_file($file) || !is_readable($file)) {
@@ -915,7 +915,7 @@ class browser extends uploader {
     }
 
     protected function htmlData($str) {
-        return htmlentities($str, null, strtoupper($this->charset));
+        return htmlentities($str, 0, strtoupper($this->charset));
     }
 }
 

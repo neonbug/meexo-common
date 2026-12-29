@@ -204,7 +204,9 @@ class image_gd extends image {
 
     protected function getImage($image, &$width, &$height) {
 
-        if (is_resource($image) && (get_resource_type($image) == "gd")) {
+        if (($image instanceof \GdImage) || // PHP 8
+            (is_resource($image) && (get_resource_type($image) == "gd"))
+        ) {
             $width = @imagesx($image);
             $height = @imagesy($image);
             imagealphablending($image, false);
@@ -261,8 +263,8 @@ class image_gd extends image {
 
     protected function output_png(array $options=array()) {
         $file = isset($options['file']) ? $options['file'] : null;
-        $quality = isset($options['quality']) ? $options['quality'] : null;
-        $filters = isset($options['filters']) ? $options['filters'] : null;
+        $quality = isset($options['quality']) ? $options['quality'] : -1;
+        $filters = isset($options['filters']) ? $options['filters'] : -1;
         if (($file === null) && !headers_sent())
             header("Content-Type: image/png");
         return imagepng($this->image, $file, $quality, $filters);
