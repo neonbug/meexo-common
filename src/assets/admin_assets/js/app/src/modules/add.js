@@ -257,7 +257,7 @@ function initRichEditors() {
 			filebrowserImageBrowseUrl: file_manager_base_href + 'images/browse?editor=ckeditor', 
 			filebrowserUploadUrl: file_manager_base_href + 'files/upload', 
 			filebrowserImageUploadUrl: file_manager_base_href + 'images/upload', 
-			height: el.dataset.height ?? 200,
+			height: el.dataset.height ?? 400,
 		};
 		
 		if (el.dataset.extraPlugins !== undefined && el.dataset.extraPlugins != '')
