@@ -129,7 +129,8 @@ class AdminListTable {
 			$columns[] = [
 				'name'      => $field_name,
 				'title'     => trans($this->params['package_name'] . '::admin.list.field-title.' . $field_name),
-				'is_id'     => $field_name === $key_name,
+				'is_id'     => $field_name === $key_name, 
+				'width'     => (empty($field['column_width']) ? null : intval($field['column_width'])), // null is dynamic
 				'type'      => $field['type'],
 				'html'      => $this->views[$field_name] !== null,
 				'important' => !array_key_exists('important', $field) || $field['important'] === true

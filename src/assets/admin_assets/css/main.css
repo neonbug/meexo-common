@@ -354,6 +354,10 @@ body
 	{
 		width: 1px; /* as narrow as its filter */
 	}
+		.list-filters .list-fixed input[type="text"]
+		{
+			min-width: 0px;
+		}
 		.list-filters .list-id input[type="text"]
 		{
 			width: 70px;

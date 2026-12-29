@@ -90,7 +90,8 @@
 						<th>{{ trans('common::admin.list.delete-action') }}</th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
-						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }} {{ $column['type'] == 'date' ? 'list-date' : '' }}" data-column="{{ $i }}">
+						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }} {{ $column['type'] == 'date' ? 'list-date' : '' }}"
+							data-column="{{ $i }}" @if ($column['width'] !== null) style="width: {{ $column['width'] }}px;" @endif>
 							@if (in_array($column['type'], [ 'image', 'content-link' ]))
 								{{ $column['title'] }}
 							@else
@@ -110,7 +111,7 @@
 						<th></th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
-						<th class="{{ $column['is_id'] ? 'list-id' : '' }}">
+						<th class="{{ $column['width'] !== null ? 'list-fixed' : ($column['is_id'] ? 'list-id' : '') }}">
 							@if ($column['type'] == 'boolean')
 								<input type="checkbox" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
 							@elseif (!in_array($column['type'], [ 'date', 'image', 'content-link' ]))

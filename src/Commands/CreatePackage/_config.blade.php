@@ -40,6 +40,11 @@ return [
 	| Set default_sort to FALSE to keep the order of items returned from the
 	| repository.
 	|
+	| Columns are as wide as their contents need. To set a fixed width, add
+	| column_width (in pixels, including padding) to a field, e.g.:
+	|
+	| 'ord' => [ 'type' => 'text', 'column_width' => 120 ],
+	|
 	*/
 
 	'list' => [
