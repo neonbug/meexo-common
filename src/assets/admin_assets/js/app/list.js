@@ -3113,7 +3113,7 @@ var list = (() => {
           tr += '<td class="collapsing"><a href="#" class="ui label red only-icon delete-item" data-id-item="' + id + '"><i class="trash icon"></i></a></td>';
         }
         columns.forEach(function(column, i) {
-          tr += '<td class="' + (column.important ? "" : "desktop-only") + '">' + drawCell(row, column, i, config, trans) + "</td>";
+          tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config, trans) + "</td>";
         });
         if (config.save_order_route !== null) {
           tr += '<td><button class="ui icon button items-order-handle" type="button"' + (can_reorder ? "" : ' disabled title="' + escapeHtml(trans.order_disabled) + '"') + ">&#x21C5;</button></td>";

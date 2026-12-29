@@ -269,7 +269,7 @@ export function createListTable($container, trans, config)
 					'"><i class="trash icon"></i></a></td>';
 			}
 			columns.forEach(function(column, i) {
-				tr += '<td class="' + (column.important ? '' : 'desktop-only') + '">' + 
+				tr += '<td class="' + (column.important ? '' : 'desktop-only') + (column.type == 'date' ? ' list-date' : '') + '">' + 
 					drawCell(row, column, i, config, trans) + '</td>';
 			});
 			if (config.save_order_route !== null) {

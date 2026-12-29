@@ -349,6 +349,10 @@ body
 			vertical-align: middle;
 			cursor: pointer;
 		}
+	.items-table .list-date
+	{
+		white-space: nowrap;
+	}
 	.items-table .items-order-handle
 	{
 		cursor: move;
