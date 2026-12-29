@@ -13,7 +13,8 @@ class ResourceRepository {
 			$resources = Resource::where('id_language', $id_language)
 				->where('column_name', 'slug')
 				->where('value', '!=', '')
-				->get();
+				->toBase() // plain rows load much faster than models
+				->get([ 'table_name', 'id_row', 'value' ]);
 			$this->cached_slugs[$id_language] = array();
 			foreach ($resources as $resource)
 			{
