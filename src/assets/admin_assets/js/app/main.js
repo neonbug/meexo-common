@@ -179,7 +179,7 @@
 	function loginUser(username, password, options)
 	{
 		$.get(app_data.config.token_route, function(token) {
-			$('meta[name="csrf_token"').attr('content', token.encrypted_token);
+			$('meta[name="csrf_token"]').attr('content', token.token);
 			
 			$.post(app_data.config.login_route, { username: username, password: password }, function(data) {
 				if (data.success === true)
@@ -194,7 +194,7 @@
 					startTokenChecking();
 					
 					$('[name="_token"]').val(data.token);
-					$('meta[name="csrf_token"').attr('content', token.encrypted_token);
+					$('meta[name="csrf_token"]').attr('content', data.token);
 					
 					if (options.success != undefined) options.success();
 				}
