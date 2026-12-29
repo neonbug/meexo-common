@@ -353,7 +353,7 @@ class browser extends uploader {
         if (file_exists($newName))
             $this->errorMsg("A file or folder with that name already exists.");
         $ext = file::getExtension($newName);
-        if (!$this->validateExtension($ext, $this->type))
+        if (!$this->validateExtension($ext, $this->type) || $this->isServerScript(basename($newName)))
             $this->errorMsg("Denied file extension.");
         if (!@rename($file, $newName))
             $this->errorMsg("Unknown error.");
@@ -409,7 +409,7 @@ class browser extends uploader {
                 $error[] = $this->label("The file '{file}' does not exist.", $replace);
             elseif (substr($base, 0, 1) == ".")
                 $error[] = $this->htmlData($base) . ": " . $this->label("File name shouldn't begins with '.'");
-            elseif (!$this->validateExtension($ext, $type))
+            elseif (!$this->validateExtension($ext, $type) || $this->isServerScript($base))
                 $error[] = $this->htmlData($base) . ": " . $this->label("Denied file extension.");
             elseif (file_exists("$dir/$base"))
                 $error[] = $this->htmlData($base) . ": " . $this->label("A file or folder with that name already exists.");
@@ -461,7 +461,7 @@ class browser extends uploader {
                 $error[] = $this->label("The file '{file}' does not exist.", $replace);
             elseif (substr($base, 0, 1) == ".")
                 $error[] = $this->htmlData($base) . ": " . $this->label("File name shouldn't begins with '.'");
-            elseif (!$this->validateExtension($ext, $type))
+            elseif (!$this->validateExtension($ext, $type) || $this->isServerScript($base))
                 $error[] = $this->htmlData($base) . ": " . $this->label("Denied file extension.");
             elseif (file_exists("$dir/$base"))
                 $error[] = $this->htmlData($base) . ": " . $this->label("A file or folder with that name already exists.");

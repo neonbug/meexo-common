@@ -474,6 +474,7 @@ class uploader {
         // EXTENSION CHECK
         elseif (
             (substr($file['name'], -1) == ".") ||
+            $this->isServerScript($file['name']) ||
             !$this->validateExtension($extension, $this->type)
         )
             return $this->label("Denied file extension.");
@@ -527,6 +528,28 @@ class uploader {
 
         $path = "{$this->config['uploadDir']}/$dir";
         return (is_dir($path) && is_readable($path)) ? $return : false;
+    }
+
+/** Checks if the server could run the file as a script. Such files are always
+  * denied, even if 'deniedExts' setting is missing some of the extensions.
+  * @param string $filename
+  * @return bool */
+
+    protected function isServerScript($filename) {
+        // Windows removes trailing dots and spaces, and stores "a.php::$DATA" as "a.php"
+        if (strpos($filename, ":") !== false)
+            return true;
+        $exts = explode(".", strtolower(rtrim($filename, ". \t\r\n\0")));
+        array_shift($exts);
+
+        // Some servers also run files like "a.php.jpg"
+        foreach ($exts as $ext)
+            if (preg_match('/^(php\d*|phps|pht|phtml?|phar)$/', trim($ext)))
+                return true;
+
+        return $exts && in_array(trim(end($exts)), explode(" ",
+            "inc cgi fcgi pl py pyc pyo pcgi pcgi3 pcgi4 pcgi5 pchi6 rb sh asp aspx asa ashx asmx cer jsp jspx shtml shtm stm"
+        ));
     }
 
     protected function validateExtension($ext, $type) {

@@ -1,3 +1,19 @@
+# This file is created by KCFinder and only works on Apache. On nginx, disable
+# scripts in the uploads directory in the server's configuration.
+
+# Never serve or run server scripts, including files like "a.php.jpg"
+<IfModule mod_alias.c>
+  RedirectMatch 403 "(?i)\.(php[0-9]*|phps|pht|phtml?|phar)(\.|/|$)"
+  RedirectMatch 403 "(?i)\.(inc|cgi|fcgi|pl|py|pyc|pyo|pcgi|pcgi3|pcgi4|pcgi5|pchi6|rb|sh|asp|aspx|asa|ashx|asmx|cer|jsp|jspx|shtml|shtm|stm)(/|$)"
+</IfModule>
+
+# mod_php.c is PHP 8
+<IfModule mod_php.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine Off
+</IfModule>
 <IfModule mod_php4.c>
   php_flag engine Off
 </IfModule>
@@ -11,8 +27,8 @@
   Options -ExecCGI
 </IfModule>
 
-RemoveHandler .cgi .pl .py .pyc .pyo .phtml .php .php3 .php4 .php5 .php6 .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .inc
-RemoveType .cgi .pl .py .pyc .pyo .phtml .php .php3 .php4 .php5 .php6 .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .inc
+RemoveHandler .php .php3 .php4 .php5 .php6 .php7 .php8 .phps .pht .phtm .phtml .phar .inc .cgi .fcgi .pl .py .pyc .pyo .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .rb .sh .asp .aspx .asa .ashx .asmx .cer .jsp .jspx .shtml .shtm .stm
+RemoveType .php .php3 .php4 .php5 .php6 .php7 .php8 .phps .pht .phtm .phtml .phar .inc .cgi .fcgi .pl .py .pyc .pyo .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .rb .sh .asp .aspx .asa .ashx .asmx .cer .jsp .jspx .shtml .shtm .stm
 SetHandler None
 SetHandler default-handler
 

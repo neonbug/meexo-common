@@ -84,7 +84,7 @@ $_CONFIG = array(
         )
     ),
 
-    'deniedExts' => "exe com msi bat cgi pl php phps phtml php3 php4 php5 php6 py pyc pyo pcgi pcgi3 pcgi4 pcgi5 pchi6",
+    'deniedExts' => "exe com msi bat php php3 php4 php5 php6 php7 php8 phps pht phtm phtml phar inc cgi fcgi pl py pyc pyo pcgi pcgi3 pcgi4 pcgi5 pchi6 rb sh asp aspx asa ashx asmx cer jsp jspx shtml shtm stm",
 
 
 // MISC SETTINGS
