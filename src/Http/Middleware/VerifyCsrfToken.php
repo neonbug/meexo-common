@@ -13,7 +13,7 @@ class VerifyCsrfToken extends Middleware {
 	 * @var array
 	 */
 	protected $except = [
-		//
+		'admin/file-manager/*', // checked in FileManagerController
 	];
 	
 	/**

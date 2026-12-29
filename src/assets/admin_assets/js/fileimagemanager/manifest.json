@@ -1,0 +1,55 @@
+{
+  "_image-editor-4X5RCX2j.css": {
+    "file": "image-editor-4X5RCX2j.css",
+    "src": "_image-editor-4X5RCX2j.css"
+  },
+  "_image-editor-RW4-OSjq.js": {
+    "file": "image-editor-RW4-OSjq.js",
+    "name": "image-editor",
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js"
+    ],
+    "css": [
+      "image-editor-4X5RCX2j.css"
+    ]
+  },
+  "_rolldown-runtime-XKyaHtl9.js": {
+    "file": "rolldown-runtime-XKyaHtl9.js",
+    "name": "rolldown-runtime"
+  },
+  "_vendor-DaJY17AL.js": {
+    "file": "vendor-DaJY17AL.js",
+    "name": "vendor"
+  },
+  "components/preview/ImageEditor.vue": {
+    "file": "ImageEditor-DuDeYM5A.js",
+    "name": "ImageEditor",
+    "src": "components/preview/ImageEditor.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-DaJY17AL.js",
+      "main.ts",
+      "_image-editor-RW4-OSjq.js"
+    ],
+    "css": [
+      "ImageEditor-B6ZNQcIx.css"
+    ]
+  },
+  "main.ts": {
+    "file": "index-Dpd6okfZ.js",
+    "name": "index",
+    "src": "main.ts",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-DaJY17AL.js"
+    ],
+    "dynamicImports": [
+      "components/preview/ImageEditor.vue"
+    ],
+    "css": [
+      "index-TAqMrxY9.css"
+    ]
+  }
+}

@@ -230,7 +230,7 @@ function initRichEditors() {
 		:
 		'Print,Preview,Save,Templates,Find,Replace,SelectAll,Scayt,Form,Checkbox,Radio,TextField,Textarea,Select,Button,ImageButton,HiddenField,Language,BidiRtl,BidiLtr,About,Flash,NewPage';
 	
-	var file_browser_base_href = app_data.config.base_url + '/vendor/common/admin_assets/js/ckeditor/plugins/kcfinder/';
+	var file_manager_base_href = app_data.config.base_url + '/admin/file-manager/';
 	
 	$('textarea[data-type="rich_text"]').each(function(idx, el) {
 		var config = {
@@ -253,12 +253,10 @@ function initRichEditors() {
 				{ name: 'about', groups: [ 'about' ] }
 			], 
 			removeButtons: remove_buttons, 
-			filebrowserBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=files', 
-			filebrowserImageBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=images', 
-			filebrowserFlashBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=flash', 
-			filebrowserUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=files', 
-			filebrowserImageUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=images', 
-			filebrowserFlashUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=flash',
+			filebrowserBrowseUrl: file_manager_base_href + 'files/browse?editor=ckeditor', 
+			filebrowserImageBrowseUrl: file_manager_base_href + 'images/browse?editor=ckeditor', 
+			filebrowserUploadUrl: file_manager_base_href + 'files/upload', 
+			filebrowserImageUploadUrl: file_manager_base_href + 'images/upload', 
 			height: el.dataset.height ?? 200,
 		};
 		
