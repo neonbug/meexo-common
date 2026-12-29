@@ -209,6 +209,7 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		$id_language = Request::input('id_language');
 		$value       = Request::input('value');
 		$name        = Request::input('name', 'slug');
+		$id_item     = Request::input('id_item') ?? -1; //-1 when adding a new item
 		
 		$valid = !App::make('ResourceRepository')->slugExists($this->getRoutePrefix(), $id_language, $value, $id_item, $name);
 		
