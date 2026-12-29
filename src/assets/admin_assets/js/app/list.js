@@ -3122,6 +3122,9 @@ var list = (() => {
           table2.setColumnFilters(value == "" ? filters : filters.concat([{ id: column, value }]));
         });
       });
+      $table.on("click", ".list-filter > button", function() {
+        $(this).prev("input").val("").trigger("input").focus();
+      });
       $table.on("click", ".list-sort", function() {
         const id = $(this).closest("th").data("column").toString();
         const sort = getShownSort();

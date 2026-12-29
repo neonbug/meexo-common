@@ -110,7 +110,11 @@
 							@if ($column['type'] == 'boolean')
 								<input type="checkbox" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
 							@elseif (!in_array($column['type'], [ 'date', 'image', 'content-link' ]))
-								<input type="text" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
+								<div class="list-filter">
+									{{-- placeholder is needed for hiding the button when the field is empty --}}
+									<input type="text" data-column="{{ $i }}" placeholder=" " aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
+									<button type="button" tabindex="-1" aria-label="{{ trans('common::admin.list.table.clear') }}"><i class="remove icon"></i></button>
+								</div>
 							@endif
 						</th>
 					@endforeach

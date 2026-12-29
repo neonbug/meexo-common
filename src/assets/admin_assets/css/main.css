@@ -339,6 +339,40 @@ body
 			width: 100%;
 			min-width: 60px;
 		}
+		.list-filter
+		{
+			position: relative;
+		}
+			.list-filters .list-filter > input
+			{
+				padding-right: 24px;
+			}
+			.list-filter > button
+			{
+				position: absolute;
+				top: 0px;
+				right: 0px;
+				bottom: 0px;
+				width: 24px;
+				padding: 0px;
+				border: 0px;
+				background: none;
+				color: inherit;
+				opacity: 0.4;
+				cursor: pointer;
+			}
+			.list-filter > button:hover
+			{
+				opacity: 0.9;
+			}
+			.list-filter > input:placeholder-shown + button
+			{
+				display: none;
+			}
+				.list-filter > button > .icon
+				{
+					margin: 0px;
+				}
 		.list-filters input[type="checkbox"]
 		{
 			width: 18px;
@@ -357,7 +391,7 @@ body
 		}
 		.list-filters .list-id input[type="text"]
 		{
-			width: 70px;
+			width: 80px;
 		}
 	.ui.table.items-table > thead > tr > th.list-date
 	{
