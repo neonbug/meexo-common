@@ -2,7 +2,6 @@
 $p = 'common::admin.list.table.';
 return [
 	$p . 'clear'          => [ 'en' => 'Clear filters', 'sl' => 'Počisti filtre' ], 
-	$p . 'clear-all'      => [ 'en' => 'Clear sorting and filters', 'sl' => 'Počisti razvrščanje in filtre' ], 
 	$p . 'no-items'       => [ 'en' => 'No items found', 'sl' => 'Ni zadetkov' ], 
 	$p . 'rows-per-page'  => [ 'en' => 'Rows per page', 'sl' => 'Vrstic na stran' ], 
 	$p . 'all'            => [ 'en' => 'All', 'sl' => 'Vse' ], 

@@ -74,10 +74,11 @@
 				</a>
 			@endforeach
 
-			<button type="button" class="ui large basic label list-clear" style="display: none;">
-				<i class="remove icon"></i>
-				{{ trans('common::admin.list.table.' . ($table['manual_order'] ? 'clear-all' : 'clear')) }}
-			</button>
+			@if (!$table['manual_order'])
+				<button type="button" class="ui large basic label list-clear" style="display: none;">
+					<i class="remove icon"></i> {{ trans('common::admin.list.table.clear') }}
+				</button>
+			@endif
 		</div>
 
 		<table class="ui striped padded table unstackable items-table">

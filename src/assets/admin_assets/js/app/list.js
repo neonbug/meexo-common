@@ -3061,7 +3061,7 @@ var list = (() => {
       const page_count = table2.getPageCount();
       const size = getPageSize();
       $(".list-range", $container).text(total == 0 ? "" : trans.range.replace(":from", page_index * size + 1).replace(":to", Math.min((page_index + 1) * size, total)).replace(":total", total));
-      $(".list-clear", $container).toggle(hasFilters() || config.manual_order && getSort() !== null);
+      $(".list-clear", $container).toggle(hasFilters());
       const pages = [];
       for (let i = 0; i < page_count; i++) {
         if (i == 0 || i == page_count - 1 || Math.abs(i - page_index) <= 1) pages.push(i);
@@ -3126,7 +3126,6 @@ var list = (() => {
       $container.on("click", ".list-clear", function() {
         changeFilter(function() {
           table2.setColumnFilters([]);
-          if (config.manual_order) table2.setSorting([]);
         });
         setInputs();
       });
