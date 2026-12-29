@@ -357,6 +357,10 @@ body
 		{
 			width: 70px;
 		}
+	.ui.table.items-table > thead > tr > th.list-date
+	{
+		width: 125px;
+	}
 	.items-table .list-date
 	{
 		white-space: nowrap;
