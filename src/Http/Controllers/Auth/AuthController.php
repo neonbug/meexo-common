@@ -4,10 +4,16 @@ use Neonbug\Common\Http\Controllers\Controller;
 use Illuminate\Contracts\Auth\Guard;
 
 use App;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller {
 
 	const PACKAGE_NAME = 'common';
+
+	// failed logins with the same username and IP address
+	const MAX_ATTEMPTS  = 5;
+	const DECAY_SECONDS = 60;
 	
 	/*
 	|--------------------------------------------------------------------------
@@ -58,18 +64,28 @@ class AuthController extends Controller {
 	public function postLogin(\Illuminate\Http\Request $request)
 	{
 		$this->validate($request, [
-			'username' => 'required', 'password' => 'required',
+			'username' => 'required|string', 'password' => 'required|string',
 		], [ 
 			'required' => trans('common::admin.validation.required')
 		]);
 		
-		$return_url = $request->input('return_url', '');
-		if ($return_url == '') $return_url = null;
+		$return_url = $request->input('return_url');
+		if (!$this->isLocalUrl($request, $return_url)) $return_url = null;
 
 		$credentials = $request->only('username', 'password');
 		
+		$throttle_key = 'admin-login|' . Str::transliterate(Str::lower($credentials['username'])) . '|' . $request->ip();
+		if (RateLimiter::tooManyAttempts($throttle_key, static::MAX_ATTEMPTS))
+		{
+			return $this->loginFailed($request, $return_url, 'Too many login attempts. Please try again in ' .
+				RateLimiter::availableIn($throttle_key) . ' seconds.', 429);
+		}
+		RateLimiter::hit($throttle_key, static::DECAY_SECONDS); // before checking the password, because of concurrent requests
+
 		if ($this->auth->attempt($credentials, $request->has('remember')))
 		{
+			RateLimiter::clear($throttle_key);
+
 			if ($request->ajax())
 			{
 				return [ 'success' => true, 'token' => csrf_token() ];
@@ -78,18 +94,37 @@ class AuthController extends Controller {
 			return ($return_url != null ? redirect($return_url) : redirect()->route('admin-home'));
 		}
 		
+		return $this->loginFailed($request, $return_url, 'Wrong username or password', 422);
+	}
+
+	protected function loginFailed($request, $return_url, $message, $status)
+	{
 		if ($request->ajax() || $request->wantsJson())
 		{
 			throw new \Illuminate\Http\Exceptions\HttpResponseException(
-				new \Illuminate\Http\JsonResponse([ 'username' => 'Wrong username or password' ], 422)
+				new \Illuminate\Http\JsonResponse([ 'username' => $message ], $status)
 			);
 		}
 		
 		return redirect(route('admin-login') . '?return_url=' . urlencode((string) $return_url))
 			->withInput($request->only('username', 'remember'))
 			->withErrors([
-				'username' => 'Wrong username or password',
+				'username' => $message,
 			]);
+	}
+
+	/**
+	 * Only allow returning to this site, since anyone can make a link to the login page.
+	 */
+	protected function isLocalUrl($request, $url)
+	{
+		// browsers ignore control characters and treat backslashes as slashes
+		if (!is_string($url) || $url == '' || preg_match('/[\x00-\x20\\\\]/', $url) === 1) return false;
+
+		if ($url[0] == '/') return !str_starts_with($url, '//');
+
+		$root = $request->getSchemeAndHttpHost();
+		return $url === $root || str_starts_with($url, $root . '/') || str_starts_with($url, $root . '?');
 	}
 
 	/**
