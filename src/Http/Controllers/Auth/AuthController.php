@@ -85,7 +85,7 @@ class AuthController extends Controller {
 			);
 		}
 		
-		return redirect(route('admin-login') . '?return_url=' . urlencode($return_url))
+		return redirect(route('admin-login') . '?return_url=' . urlencode((string) $return_url))
 			->withInput($request->only('username', 'remember'))
 			->withErrors([
 				'username' => 'Wrong username or password',

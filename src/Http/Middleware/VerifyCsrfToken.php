@@ -2,7 +2,7 @@
 
 use Closure;
 use Redirect;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as Middleware;
 use Illuminate\Session\TokenMismatchException;
 
 class VerifyCsrfToken extends Middleware {

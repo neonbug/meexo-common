@@ -58,7 +58,7 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 			$routes = Route::getRoutes();
 			foreach ($routes as $route)
 			{
-				if (stripos($route->getName(), '::admin::') !== false)
+				if (stripos((string) $route->getName(), '::admin::') !== false)
 				{
 					if (!in_array('admin.menu', $route->middleware())) continue;
 					if (!in_array('GET', $route->methods())) continue; //only list routes for GET
