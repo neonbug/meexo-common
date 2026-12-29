@@ -100,7 +100,7 @@
 						</th>
 					@endforeach
 					@if ($has_order)
-						<th>{{ trans('common::admin.list.field-title.ord') }}</th>
+						<th class="collapsing">{{ trans('common::admin.list.field-title.ord') }}</th>
 					@endif
 				</tr>
 				<tr class="list-filters desktop-only">
