@@ -90,7 +90,7 @@
 						<th>{{ trans('common::admin.list.delete-action') }}</th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
-						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }} {{ $column['type'] == 'date' ? 'list-date' : '' }}"
+						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }} {{ $column['type'] == 'date' ? 'list-date' : '' }} {{ $column['type'] == 'boolean' ? 'collapsing' : '' }}"
 							data-column="{{ $i }}" @if ($column['width'] !== null) style="width: {{ $column['width'] }}px;" @endif>
 							@if (in_array($column['type'], [ 'image', 'content-link' ]))
 								{{ $column['title'] }}
