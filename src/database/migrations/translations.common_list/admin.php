@@ -12,8 +12,6 @@ return [
 	$p . 'next'           => [ 'en' => 'Next page', 'sl' => 'Naslednja stran' ], 
 	$p . 'page'           => [ 'en' => 'Page', 'sl' => 'Stran' ], 
 	$p . 'filter'         => [ 'en' => 'Filter', 'sl' => 'Filter' ], 
-	$p . 'from'           => [ 'en' => 'From', 'sl' => 'Od' ], 
-	$p . 'to'             => [ 'en' => 'To', 'sl' => 'Do' ], 
 	$p . 'yes'            => [ 'en' => 'Yes', 'sl' => 'Da' ], 
 	$p . 'no'             => [ 'en' => 'No', 'sl' => 'Ne' ], 
 	$p . 'order-disabled' => [ 'en' => 'To change the order, clear sorting and filters and show all rows', 'sl' => 'Za spremembo vrstnega reda počisti razvrščanje in filtre ter prikaži vse vrstice' ], 

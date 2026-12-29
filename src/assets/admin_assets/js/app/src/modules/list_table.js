@@ -71,8 +71,8 @@ function prepareRow(row, config, trans)
 
 function getFilterType(column, i, rows)
 {
-	if ([ 'text', 'date', 'boolean' ].includes(column.type)) return column.type;
-	if ([ 'image', 'content-link' ].includes(column.type)) return null;
+	if ([ 'text', 'boolean' ].includes(column.type)) return column.type;
+	if ([ 'date', 'image', 'content-link' ].includes(column.type)) return null;
 	return (rows.some(function(row) { return row.texts[i] != ''; }) ? 'text' : null);
 }
 
@@ -96,26 +96,11 @@ function drawCell(row, column, i, config, trans)
 	return escapeHtml(value);
 }
 
-// date filters are saved as "from..to"
-function parseDates(value)
-{
-	const arr = String(value).split('..');
-	return { from: arr[0] || '', to: arr[1] || '' };
-}
-
 function filterRow(filter_types)
 {
 	return function(row, column_id, value) {
 		const i = Number(column_id);
-		switch (filter_types[i])
-		{
-			case 'boolean':
-				return row.original.values[i] == value;
-			case 'date':
-				const day   = row.original.values[i].substring(0, 10);
-				const dates = parseDates(value);
-				return day != '' && (dates.from == '' || day >= dates.from) && (dates.to == '' || day <= dates.to);
-		}
+		if (filter_types[i] == 'boolean') return row.original.values[i] == value;
 		return row.original.texts[i].includes(normalize(value));
 	};
 }
@@ -149,7 +134,8 @@ function readState(config, filter_types)
 	query.forEach(function(value, key) {
 		if (!key.startsWith(FILTER_PREFIX) || value == '') return;
 		const i = findColumn(key.substring(FILTER_PREFIX.length));
-		if (i != -1 && filter_types[i] !== null) state.columnFilters.push({ id: String(i), value: value });
+		if (i == -1 || filter_types[i] === null) return;
+		if (filter_types[i] != 'boolean' || [ '0', '1' ].includes(value)) state.columnFilters.push({ id: String(i), value: value });
 	});
 	
 	const size = query.get('size');
@@ -236,7 +222,7 @@ export function createListTable($container, trans, config)
 		}), 
 		getRowId: function(row) { return String(row.id); }, 
 		getColumnCanGlobalFilter: function(column) {
-			return filter_types[Number(column.id)] !== null && filter_types[Number(column.id)] != 'boolean';
+			return ![ 'boolean', 'image', 'content-link' ].includes(columns[Number(column.id)].type);
 		}, 
 		globalFilterFn: function(row, column_id, value) {
 			return row.original.texts[Number(column_id)].includes(normalize(value));
@@ -353,6 +339,15 @@ export function createListTable($container, trans, config)
 	
 	//== inputs ==
 	
+	// checkboxes have three states: all (indeterminate, value is empty), yes (1) and no (0)
+	function setCheckbox(checkbox, value)
+	{
+		checkbox.dataset.value = value;
+		checkbox.checked       = (value == '1');
+		checkbox.indeterminate = (value == '');
+		checkbox.title = { '': trans.all, 1: trans.yes, 0: trans.no }[value];
+	}
+	
 	function setInputs()
 	{
 		const filters = {};
@@ -361,7 +356,8 @@ export function createListTable($container, trans, config)
 		$('.list-search input', $container).val(getState().globalFilter);
 		$('.list-filters [data-column]', $table).each(function() {
 			const value = (this.dataset.column in filters ? filters[this.dataset.column] : '');
-			$(this).val(this.dataset.date ? parseDates(value)[this.dataset.date] : value);
+			if (this.type == 'checkbox') setCheckbox(this, value);
+			else this.value = value;
 		});
 		$('.list-page-size select', $container).val(page_size);
 	}
@@ -380,13 +376,12 @@ export function createListTable($container, trans, config)
 			changeFilter(function() { table.setGlobalFilter(value); });
 		});
 		
-		$table.on('input change', '.list-filters [data-column]', function() {
+		$table.on('input', '.list-filters [data-column]', function() {
 			const column = this.dataset.column;
 			let value = this.value;
-			if (this.dataset.date) {
-				const dates = $('.list-filters [data-column="' + column + '"]', $table).toArray()
-					.map(function(input) { return input.value; });
-				value = (dates.join('') == '' ? '' : dates.join('..'));
+			if (this.type == 'checkbox') {
+				value = { '': '1', 1: '0', 0: '' }[this.dataset.value];
+				setCheckbox(this, value);
 			}
 			
 			changeFilter(function() {

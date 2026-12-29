@@ -6,7 +6,7 @@
 	$has_order  = Route::has($package_name . '::admin::save-item-order');
 
 	$table_trans = [ 'content_link' => trans('common::admin.list.content-link') ];
-	foreach ([ 'no-items', 'range', 'previous', 'next', 'page', 'order-disabled', 'order-failed' ] as $key)
+	foreach ([ 'all', 'yes', 'no', 'no-items', 'range', 'previous', 'next', 'page', 'order-disabled', 'order-failed' ] as $key)
 	{
 		$table_trans[str_replace('-', '_', $key)] = trans('common::admin.list.table.' . $key);
 	}
@@ -117,20 +117,8 @@
 					@foreach ($table['columns'] as $i=>$column)
 						<th>
 							@if ($column['type'] == 'boolean')
-								<select data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}">
-									<option value="">{{ trans('common::admin.list.table.all') }}</option>
-									<option value="1">{{ trans('common::admin.list.table.yes') }}</option>
-									<option value="0">{{ trans('common::admin.list.table.no') }}</option>
-								</select>
-							@elseif ($column['type'] == 'date')
-								@foreach ([ 'from', 'to' ] as $date)
-									<label>
-										<span>{{ trans('common::admin.list.table.' . $date) }}</span>
-										<input type="date" data-column="{{ $i }}" data-date="{{ $date }}"
-											aria-label="{{ $filter_label }}: {{ $column['title'] }}, {{ trans('common::admin.list.table.' . $date) }}" />
-									</label>
-								@endforeach
-							@elseif (!in_array($column['type'], [ 'image', 'content-link' ]))
+								<input type="checkbox" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
+							@elseif (!in_array($column['type'], [ 'date', 'image', 'content-link' ]))
 								<input type="text" data-column="{{ $i }}" aria-label="{{ $filter_label }}: {{ $column['title'] }}" />
 							@endif
 						</th>

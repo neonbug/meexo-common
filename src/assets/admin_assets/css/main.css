@@ -318,14 +318,17 @@ body
 		{
 			opacity: 1;
 		}
+	.ui.table.items-table > thead > tr > th
+	{
+		white-space: nowrap;
+	}
 	.ui.table.items-table > thead > tr.list-filters > th
 	{
 		padding-top: 0px;
 		border-top: 0px;
 		font-weight: normal;
-		vertical-align: top;
 	}
-		.list-filters input, .list-filters select, .list-page-size select
+		.list-filters input[type="text"], .list-page-size select
 		{
 			padding: 5px 8px;
 			border: 1px solid rgba(34, 36, 38, 0.15);
@@ -338,17 +341,14 @@ body
 			width: 100%;
 			min-width: 60px;
 		}
-		.list-filters label
+		.list-filters input[type="checkbox"]
 		{
-			display: flex;
-			align-items: center;
-			gap: 6px;
-			margin-bottom: 4px;
+			width: 18px;
+			height: 18px;
+			margin: 0px;
+			vertical-align: middle;
+			cursor: pointer;
 		}
-			.list-filters label > span
-			{
-				flex: 0 0 34px;
-			}
 	.items-table .items-order-handle
 	{
 		cursor: move;
