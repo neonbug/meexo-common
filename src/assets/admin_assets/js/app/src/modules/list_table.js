@@ -310,26 +310,27 @@ export function createListTable($container, trans, config)
 		}
 		
 		const button = function(i, label, title, disabled) {
-			return '<button type="button" class="' + (i == page_index ? 'active' : '') + 
-				'" data-page="' + i + '" aria-label="' + escapeHtml(title) + '"' + (disabled ? ' disabled' : '') + 
-				(i == page_index ? ' aria-current="page"' : '') + '>' + label + '</button>';
+			return '<button type="button" data-page="' + i + '" aria-label="' + escapeHtml(title) + '"' +
+				(disabled ? ' disabled' : '') + '>' + label + '</button>';
 		};
-		$('.list-paging', $container).toggle(page_count > 1);
-		$('.list-pages', $container).html(
+
+		// current page is a dropdown with all pages
+		const select = function() {
+			let options = '';
+			for (let i = 0; i < page_count; i++) {
+				options += '<option value="' + i + '"' + (i == page_index ? ' selected' : '') + '>' + (i + 1) + '</option>';
+			}
+			return '<select aria-label="' + escapeHtml(trans.page) + '">' + options + '</select>';
+		};
+
+		$('.list-pages', $container).toggle(page_count > 1).html(
 			button(page_index - 1, '<i class="chevron left icon"></i>', trans.previous, page_index == 0) + 
 			pages.map(function(i) {
-				return (i === null ? '<span>…</span>' : button(i, i + 1, trans.page + ' ' + (i + 1), false));
+				if (i === null) return '<span>…</span>';
+				return (i == page_index ? select() : button(i, i + 1, trans.page + ' ' + (i + 1), false));
 			}).join('') + 
 			button(page_index + 1, '<i class="chevron right icon"></i>', trans.next, page_index >= page_count - 1)
 		);
-
-		const $select = $('.list-page-select select', $container);
-		if ($select.children().length != page_count) {
-			let options = '';
-			for (let i = 0; i < page_count; i++) options += '<option value="' + i + '">' + (i + 1) + '</option>';
-			$select.html(options);
-		}
-		$select.val(page_index);
 	}
 	
 	function draw()
@@ -417,7 +418,10 @@ export function createListTable($container, trans, config)
 			if (top < 0) window.scrollTo(0, window.pageYOffset + top);
 		};
 		$container.on('click', '.list-pages [data-page]', function() { goToPage(Number(this.dataset.page)); });
-		$container.on('change', '.list-page-select select', function() { goToPage(Number(this.value)); });
+		$container.on('change', '.list-pages > select', function() {
+			goToPage(Number(this.value));
+			$('.list-pages > select', $container)[0].focus({ preventScroll: true }); // it was drawn again
+		});
 		
 		$container.on('change', '.list-page-size select', function() {
 			page_size = Number(this.value);
