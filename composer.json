@@ -6,7 +6,7 @@
 	"type": "library",
 	"require": {
 		"php": "^8.1",
-		"illuminate/support": "^9.0",
+		"illuminate/support": "^10.0",
 		"bkwld/croppa": "^8.0",
 		"flowjs/flow-php-server": "^1.0.3",
 		"google/apiclient": "^1.1"
