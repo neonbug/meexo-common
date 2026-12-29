@@ -326,7 +326,7 @@ body
 		border-top: 0px;
 		font-weight: normal;
 	}
-		.list-filters input[type="text"], .list-page-size select
+		.list-filters input[type="text"], .list-page-size select, .list-page-select select
 		{
 			padding: 5px 8px;
 			border: 1px solid rgba(34, 36, 38, 0.15);
@@ -425,6 +425,13 @@ body
 		justify-content: space-between;
 		gap: 12px;
 	}
+		.list-paging
+		{
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px 16px;
+		}
 		.list-pages
 		{
 			display: flex;

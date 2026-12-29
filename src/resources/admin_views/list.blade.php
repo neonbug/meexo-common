@@ -128,7 +128,13 @@
 
 		<div class="list-footer">
 			<div class="list-range" aria-live="polite"></div>
-			<div class="list-pages" style="display: none;"></div>
+			<div class="list-paging" style="display: none;">
+				<div class="list-pages"></div>
+				<label class="list-page-select">
+					{{ trans('common::admin.list.table.page') }}
+					<select></select>
+				</label>
+			</div>
 			<label class="list-page-size">
 				{{ trans('common::admin.list.table.rows-per-page') }}
 				<select>

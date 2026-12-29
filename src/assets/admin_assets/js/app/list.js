@@ -3069,11 +3069,19 @@ var list = (() => {
       const button = function(i, label, title, disabled) {
         return '<button type="button" class="' + (i == page_index ? "active" : "") + '" data-page="' + i + '" aria-label="' + escapeHtml(title) + '"' + (disabled ? " disabled" : "") + (i == page_index ? ' aria-current="page"' : "") + ">" + label + "</button>";
       };
-      $(".list-pages", $container).toggle(page_count > 1).html(
+      $(".list-paging", $container).toggle(page_count > 1);
+      $(".list-pages", $container).html(
         button(page_index - 1, '<i class="chevron left icon"></i>', trans.previous, page_index == 0) + pages.map(function(i) {
           return i === null ? "<span>…</span>" : button(i, i + 1, trans.page + " " + (i + 1), false);
         }).join("") + button(page_index + 1, '<i class="chevron right icon"></i>', trans.next, page_index >= page_count - 1)
       );
+      const $select = $(".list-page-select select", $container);
+      if ($select.children().length != page_count) {
+        let options = "";
+        for (let i = 0; i < page_count; i++) options += '<option value="' + i + '">' + (i + 1) + "</option>";
+        $select.html(options);
+      }
+      $select.val(page_index);
     }
     function draw() {
       const last_page = Math.max(table2.getPageCount() - 1, 0);
@@ -3136,11 +3144,17 @@ var list = (() => {
           table2.setSorting(withoutOrd(sorting));
         });
       });
-      $container.on("click", ".list-pages [data-page]", function() {
-        table2.setPageIndex(Number(this.dataset.page));
+      const goToPage = function(page_index) {
+        table2.setPageIndex(page_index);
         draw();
         const top = $container[0].getBoundingClientRect().top;
         if (top < 0) window.scrollTo(0, window.pageYOffset + top);
+      };
+      $container.on("click", ".list-pages [data-page]", function() {
+        goToPage(Number(this.dataset.page));
+      });
+      $container.on("change", ".list-page-select select", function() {
+        goToPage(Number(this.value));
       });
       $container.on("change", ".list-page-size select", function() {
         page_size = Number(this.value);
