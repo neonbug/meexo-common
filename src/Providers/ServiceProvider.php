@@ -188,6 +188,10 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		//===========
 		//== BINDS ==
 		//===========
+		$this->app->extend(\Illuminate\Foundation\Console\RouteCacheCommand::class, function($command, $app) {
+			return new \Neonbug\Common\Commands\RouteCache($app['files']);
+		});
+		
 		$this->app->singleton('session', function($app) { return new \Neonbug\Common\Session\SessionManager($app); });
 		$this->app->singleton('Illuminate\Session\Middleware\StartSession', '\Neonbug\Common\Session\Middleware\StartSession');
 		
