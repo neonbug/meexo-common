@@ -140,6 +140,10 @@ class CreatePackage extends Command {
 			file_put_contents($package_path . $template_destination['dir'] . $template_destination['file'], $contents);
 		}
 		
+		//service provider registers this directory, so it has to exist, even in Git
+		mkdir($package_path . 'resources/admin_views/', 0755, true);
+		touch($package_path . 'resources/admin_views/.gitkeep');
+		
 		//inform user we're done
 		$step_idx = 1;
 		
