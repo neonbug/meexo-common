@@ -272,8 +272,10 @@ export function createListTable($container, trans, config)
 					drawCell(row, column, i, config, trans) + '</td>';
 			});
 			if (config.save_order_route !== null) {
-				tr += '<td><button class="ui icon button items-order-handle" type="button"' + 
-					(can_reorder ? '' : ' disabled title="' + escapeHtml(trans.order_disabled) + '"') + '>&#x21C5;</button></td>';
+				// title is on the cell, because disabled buttons don't react to mouse
+				tr += '<td' + (can_reorder ? '' : ' class="list-order-disabled" title="' + escapeHtml(trans.order_disabled) + '"') + '>' + 
+					'<button class="ui icon button items-order-handle" type="button"' + (can_reorder ? '' : ' disabled') + 
+					'>&#x21C5;</button></td>';
 			}
 			
 			return tr + '</tr>';

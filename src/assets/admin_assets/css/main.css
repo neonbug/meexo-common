@@ -376,6 +376,10 @@ body
 	{
 		cursor: move;
 	}
+	.items-table .list-order-disabled
+	{
+		cursor: not-allowed;
+	}
 	.items-table .list-placeholder > td
 	{
 		background-color: #f2711c2b;

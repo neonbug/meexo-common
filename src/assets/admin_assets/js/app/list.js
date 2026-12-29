@@ -3045,7 +3045,7 @@ var list = (() => {
           tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config, trans) + "</td>";
         });
         if (config.save_order_route !== null) {
-          tr += '<td><button class="ui icon button items-order-handle" type="button"' + (can_reorder ? "" : ' disabled title="' + escapeHtml(trans.order_disabled) + '"') + ">&#x21C5;</button></td>";
+          tr += "<td" + (can_reorder ? "" : ' class="list-order-disabled" title="' + escapeHtml(trans.order_disabled) + '"') + '><button class="ui icon button items-order-handle" type="button"' + (can_reorder ? "" : " disabled") + ">&#x21C5;</button></td>";
         }
         return tr + "</tr>";
       });
