@@ -31,6 +31,10 @@ if (ini_get("safe_mode"))
     die("The \"safe_mode\" PHP ini setting is turned on! You cannot run KCFinder in safe mode.");
 
 
+// MEEXO ADMIN LOGIN CHECK
+require "core/auth.php";
+
+
 // CMS INTEGRATION
 if (isset($_GET['cms']) &&
     (basename($_GET['cms']) == $_GET['cms']) &&

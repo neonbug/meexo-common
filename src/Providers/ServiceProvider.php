@@ -123,6 +123,12 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		
 		//admin
 		Route::get('admin', function() { return redirect(route('admin-home')); });
+		
+		//KCFinder checks this route to see if the user is logged in (see core/auth.php in its directory)
+		Route::get('admin/file-browser', [ 'middleware' => ['auth.admin'], 'role' => '*', function() {
+			return 'file-browser-allowed';
+		} ]);
+		
 		Route::group(['prefix' => $admin_locale . '/admin'], function($router)
 		{
 			$auth_controller = '\Neonbug\Common\Http\Controllers\Auth\AuthController';
