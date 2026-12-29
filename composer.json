@@ -9,7 +9,8 @@
 		"illuminate/support": "^13.0",
 		"bkwld/croppa": "^8.0",
 		"flowjs/flow-php-server": "^1.0.3",
-		"google/apiclient": "^1.1"
+		"google/auth": "^1.18",
+		"guzzlehttp/guzzle": "^7.2"
 	},
 	"autoload": {
 		"psr-4": {
