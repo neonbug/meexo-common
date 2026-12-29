@@ -84,10 +84,10 @@
 			<thead>
 				<tr>
 					@if ($has_edit)
-						<th>{{ trans('common::admin.list.edit-action') }}</th>
+						<th class="collapsing">{{ trans('common::admin.list.edit-action') }}</th>
 					@endif
 					@if ($has_delete)
-						<th>{{ trans('common::admin.list.delete-action') }}</th>
+						<th class="collapsing">{{ trans('common::admin.list.delete-action') }}</th>
 					@endif
 					@foreach ($table['columns'] as $i=>$column)
 						<th class="{{ $column['important'] ? '' : 'desktop-only' }} {{ $column['is_id'] ? 'list-id' : '' }} {{ $column['type'] == 'date' ? 'list-date' : '' }} {{ $column['type'] == 'boolean' ? 'collapsing' : '' }}"
