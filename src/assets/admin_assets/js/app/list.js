@@ -2959,6 +2959,16 @@ var list = (() => {
     const collator = new Intl.Collator(config.locale, { numeric: true });
     const state = readState(config, filter_types);
     let page_size = state.pagination.pageSize;
+    const ord_index = config.manual_order ? columns.findIndex(function(column) {
+      return column.name === config.ord_fields[0];
+    }) : -1;
+    const ord_column = ord_index == -1 ? null : String(ord_index);
+    const withoutOrd = function(sorting) {
+      return sorting.filter(function(sort) {
+        return sort.id !== ord_column || sort.desc;
+      });
+    };
+    state.sorting = withoutOrd(state.sorting);
     const getPageSize = function() {
       return page_size == 0 ? Math.max(rows.length, 1) : page_size;
     };
@@ -2999,6 +3009,9 @@ var list = (() => {
     const getSort = function() {
       return getState().sorting[0] || null;
     };
+    const getShownSort = function() {
+      return getSort() || (ord_column === null ? null : { id: ord_column, desc: false });
+    };
     const hasFilters = function() {
       return getState().columnFilters.length > 0;
     };
@@ -3006,7 +3019,7 @@ var list = (() => {
       return config.save_order_route !== null && getSort() === null && !hasFilters() && table2.getPageCount() <= 1;
     };
     function drawHead() {
-      const sort = getSort();
+      const sort = getShownSort();
       $("th[data-column]", $table).each(function() {
         const direction = sort && sort.id == this.dataset.column ? sort.desc ? "descending" : "ascending" : "none";
         this.setAttribute("aria-sort", direction);
@@ -3119,13 +3132,13 @@ var list = (() => {
       });
       $table.on("click", ".list-sort", function() {
         const id = $(this).closest("th").data("column").toString();
-        const sort = getSort();
+        const sort = getShownSort();
         let sorting = [{ id, desc: false }];
         if (sort && sort.id == id) {
           sorting = sort.desc && config.manual_order ? [] : [{ id, desc: !sort.desc }];
         }
         changeFilter(function() {
-          table2.setSorting(sorting);
+          table2.setSorting(withoutOrd(sorting));
         });
       });
       $container.on("click", ".list-pages [data-page]", function() {

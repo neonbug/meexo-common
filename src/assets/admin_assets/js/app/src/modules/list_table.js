@@ -190,6 +190,14 @@ export function createListTable($container, trans, config)
 	const collator = new Intl.Collator(config.locale, { numeric: true });
 	const state = readState(config, filter_types);
 	let page_size = state.pagination.pageSize; // 0 = all
+
+	// items without sorting are in manual order, so sorting by this column in ascending order isn't needed
+	const ord_index  = (config.manual_order ? columns.findIndex(function(column) { return column.name === config.ord_fields[0]; }) : -1);
+	const ord_column = (ord_index == -1 ? null : String(ord_index));
+	const withoutOrd = function(sorting) {
+		return sorting.filter(function(sort) { return sort.id !== ord_column || sort.desc; });
+	};
+	state.sorting = withoutOrd(state.sorting);
 	
 	const getPageSize = function() { return page_size == 0 ? Math.max(rows.length, 1) : page_size; };
 	state.pagination.pageSize = getPageSize();
@@ -221,10 +229,11 @@ export function createListTable($container, trans, config)
 		initialState: state
 	});
 	
-	const getState    = function() { return table.store.state; };
-	const getSort     = function() { return getState().sorting[0] || null; };
-	const hasFilters  = function() { return getState().columnFilters.length > 0; };
-	const canReorder  = function() {
+	const getState     = function() { return table.store.state; };
+	const getSort      = function() { return getState().sorting[0] || null; };
+	const getShownSort = function() { return getSort() || (ord_column === null ? null : { id: ord_column, desc: false }); };
+	const hasFilters   = function() { return getState().columnFilters.length > 0; };
+	const canReorder   = function() {
 		return config.save_order_route !== null && getSort() === null && !hasFilters() && table.getPageCount() <= 1;
 	};
 	
@@ -232,7 +241,7 @@ export function createListTable($container, trans, config)
 	
 	function drawHead()
 	{
-		const sort = getSort();
+		const sort = getShownSort();
 		$('th[data-column]', $table).each(function() {
 			const direction = (sort && sort.id == this.dataset.column ? (sort.desc ? 'descending' : 'ascending') : 'none');
 			this.setAttribute('aria-sort', direction);
@@ -384,14 +393,14 @@ export function createListTable($container, trans, config)
 		
 		$table.on('click', '.list-sort', function() {
 			const id   = $(this).closest('th').data('column').toString();
-			const sort = getSort();
-			
+			const sort = getShownSort();
+
 			let sorting = [ { id: id, desc: false } ];
 			if (sort && sort.id == id) {
 				// third click returns to manual order
 				sorting = (sort.desc && config.manual_order ? [] : [ { id: id, desc: !sort.desc } ]);
 			}
-			changeFilter(function() { table.setSorting(sorting); });
+			changeFilter(function() { table.setSorting(withoutOrd(sorting)); });
 		});
 		
 		$container.on('click', '.list-pages [data-page]', function() {
