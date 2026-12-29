@@ -385,15 +385,59 @@ body
 		justify-content: space-between;
 		gap: 12px;
 	}
-		.ui.menu.list-pages
+		.list-pages
 		{
-			margin: 0px;
+			display: flex;
+			align-items: center;
+			gap: 4px;
 		}
-			.list-pages button.item
+			.list-pages > button, .list-pages > span
 			{
-				border-top: 0px;
-				border-bottom: 0px;
-				border-left: 0px;
-				font: inherit;
+				min-width: 34px;
+				height: 34px;
+				padding: 0px 8px;
+				line-height: 32px;
+				text-align: center;
+			}
+			.list-pages > span
+			{
+				min-width: 20px;
+				padding: 0px;
+				color: rgba(0, 0, 0, 0.4);
+			}
+			.list-pages > button
+			{
+				border: 1px solid rgba(34, 36, 38, 0.15);
+				border-radius: 4px;
+				background-color: #ffffff;
+				color: inherit;
+				font-family: inherit;
+				font-size: inherit;
 				cursor: pointer;
 			}
+			.list-pages > button:hover
+			{
+				background-color: #f3f4f5;
+			}
+			.list-pages > button:focus-visible
+			{
+				outline: 2px solid #f2711c;
+				outline-offset: 1px;
+			}
+			.list-pages > button.active
+			{
+				border-color: #f2711c;
+				background-color: #f2711c;
+				color: #ffffff;
+				font-weight: bold;
+			}
+			.list-pages > button:disabled
+			{
+				background-color: transparent;
+				opacity: 0.4;
+				cursor: default;
+			}
+				.list-pages > button > .icon
+				{
+					margin: 0px;
+				}

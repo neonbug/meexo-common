@@ -3143,11 +3143,11 @@ var list = (() => {
         else if (pages[pages.length - 1] !== null) pages.push(null);
       }
       const button = function(i, label, title, disabled) {
-        return '<button type="button" class="item' + (i == page_index ? " active" : "") + (disabled ? " disabled" : "") + '" data-page="' + i + '" aria-label="' + escapeHtml(title) + '"' + (disabled ? " disabled" : "") + (i == page_index ? ' aria-current="page"' : "") + ">" + label + "</button>";
+        return '<button type="button" class="' + (i == page_index ? "active" : "") + '" data-page="' + i + '" aria-label="' + escapeHtml(title) + '"' + (disabled ? " disabled" : "") + (i == page_index ? ' aria-current="page"' : "") + ">" + label + "</button>";
       };
       $(".list-pages", $container).toggle(page_count > 1).html(
         button(page_index - 1, '<i class="chevron left icon"></i>', trans.previous, page_index == 0) + pages.map(function(i) {
-          return i === null ? '<div class="disabled item">…</div>' : button(i, i + 1, trans.page + " " + (i + 1), false);
+          return i === null ? "<span>…</span>" : button(i, i + 1, trans.page + " " + (i + 1), false);
         }).join("") + button(page_index + 1, '<i class="chevron right icon"></i>', trans.next, page_index >= page_count - 1)
       );
     }
