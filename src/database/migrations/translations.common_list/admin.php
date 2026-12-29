@@ -1,7 +1,6 @@
 <?php
 $p = 'common::admin.list.table.';
 return [
-	$p . 'search'         => [ 'en' => 'Search', 'sl' => 'Išči' ], 
 	$p . 'clear'          => [ 'en' => 'Clear filters', 'sl' => 'Počisti filtre' ], 
 	$p . 'clear-all'      => [ 'en' => 'Clear sorting and filters', 'sl' => 'Počisti razvrščanje in filtre' ], 
 	$p . 'no-items'       => [ 'en' => 'No items found', 'sl' => 'Ni zadetkov' ], 

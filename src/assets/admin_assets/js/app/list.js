@@ -1968,80 +1968,6 @@ var list = (() => {
   // node_modules/@tanstack/table-core/dist/features/column-filtering/builtInFilterFns.js
   var createdFilterFns = /* @__PURE__ */ new WeakMap();
 
-  // node_modules/@tanstack/table-core/dist/features/column-filtering/filterFns.js
-  // @__NO_SIDE_EFFECTS__
-  function buildFilterFn(def, tag) {
-    const filterFn = Object.assign((row, columnId, filterValue, addMeta) => {
-      const rawValue = row.getValue(columnId);
-      const dataValue = filterFn.resolveDataValue ? filterFn.resolveDataValue(rawValue) : rawValue;
-      return filterFn.filter(dataValue, filterValue, row, columnId, addMeta);
-    }, def);
-    createdFilterFns.set(filterFn, [tag, def]);
-    return filterFn;
-  }
-  var testFalsy = (val) => val === void 0 || val === null || val === "";
-  var resolveLowerString = (val) => String(val).toLowerCase();
-  var resolveDataLowerString = (val) => val == null ? void 0 : String(val).toLowerCase();
-  var filterFn_includesString = /* @__PURE__ */ buildFilterFn({
-    filter: (dataValue, filterValue) => Boolean(dataValue?.includes(filterValue)),
-    autoRemove: testFalsy,
-    resolveFilterValue: resolveLowerString,
-    resolveDataValue: resolveDataLowerString
-  }, 4);
-
-  // node_modules/@tanstack/table-core/dist/features/global-filtering/globalFilteringFeature.utils.js
-  function column_getCanGlobalFilter(column) {
-    return (column.columnDef.enableGlobalFilter ?? true) && (column.table.options.enableGlobalFilter ?? true) && (column.table.options.enableFilters ?? true) && (column.table.options.getColumnCanGlobalFilter?.(column) ?? true) && !!column.accessorFn;
-  }
-  function table_getGlobalAutoFilterFn() {
-    return filterFn_includesString;
-  }
-  function table_getGlobalFilterFn(table2) {
-    const { globalFilterFn } = table2.options;
-    const filterFns = table2._rowModelFns.filterFns;
-    const filterFn = isFunction(globalFilterFn) ? globalFilterFn : globalFilterFn === "auto" ? table_getGlobalAutoFilterFn() : filterFns?.[globalFilterFn];
-    if (!filterFn && globalFilterFn != null) console.warn(`globalFilterFn '${String(globalFilterFn)}' is not registered`);
-    return filterFn;
-  }
-  function table_setGlobalFilter(table2, updater) {
-    table2.options.onGlobalFilterChange?.(updater);
-  }
-  function table_resetGlobalFilter(table2, defaultState) {
-    table_setGlobalFilter(table2, defaultState ? void 0 : cloneState(table2.initialState.globalFilter));
-  }
-
-  // node_modules/@tanstack/table-core/dist/features/global-filtering/globalFilteringFeature.js
-  var globalFilteringFeature = {
-    getInitialState: (initialState) => {
-      return {
-        globalFilter: void 0,
-        ...initialState
-      };
-    },
-    getDefaultTableOptions: (table2) => {
-      return {
-        onGlobalFilterChange: makeStateUpdater("globalFilter", table2),
-        globalFilterFn: "auto",
-        getColumnCanGlobalFilter: (column) => {
-          if ("enableGlobalFilter" in column.columnDef && column.columnDef.enableGlobalFilter === true) return true;
-          const value = table2.getCoreRowModel().flatRows.find((row) => row.getAllCellsByColumnId()[column.id]?.getValue() != null)?.getAllCellsByColumnId()[column.id]?.getValue();
-          return typeof value === "string" || typeof value === "number";
-        }
-      };
-    },
-    assignColumnPrototype: (prototype, table2) => {
-      assignPrototypeAPIs("globalFilteringFeature", prototype, table2, { column_getCanGlobalFilter: { fn: column_getCanGlobalFilter } });
-    },
-    constructTableAPIs: (table2) => {
-      assignTableAPIs("globalFilteringFeature", table2, {
-        table_getGlobalAutoFilterFn: { fn: () => table_getGlobalAutoFilterFn() },
-        table_getGlobalFilterFn: { fn: () => table_getGlobalFilterFn(table2) },
-        table_setGlobalFilter: { fn: (updater) => table_setGlobalFilter(table2, updater) },
-        table_resetGlobalFilter: { fn: (defaultState) => table_resetGlobalFilter(table2, defaultState) }
-      });
-    }
-  };
-
   // node_modules/@tanstack/table-core/dist/features/row-pagination/rowPaginationFeature.utils.js
   var defaultPageIndex = 0;
   var defaultPageSize = 10;
@@ -2911,9 +2837,6 @@ var list = (() => {
   function normalize(value) {
     return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").trim();
   }
-  function normalizeFor(column, value) {
-    return column.type == "date" ? normalize(value).replace(/\s/g, "") : normalize(value);
-  }
   function formatDate(value, pattern) {
     const match = /^(\d+)-(\d+)-(\d+)/.exec(value);
     if (!match) return "";
@@ -2935,11 +2858,10 @@ var list = (() => {
       let text = null;
       if (html !== null) text = htmlToText(html);
       else if (column.type == "text") text = value;
-      else if (column.type == "date") text = formatDate(value, config.date_pattern);
       if (value === null) value = text;
       if (column.type == "boolean") value = value ? 1 : 0;
       item.values.push(value);
-      item.texts.push(text === null || column.type == "boolean" ? null : normalizeFor(column, text));
+      item.texts.push(text === null || column.type == "boolean" ? null : normalize(text));
       item.html.push(html);
     });
     return item;
@@ -2973,7 +2895,7 @@ var list = (() => {
       return row.original.texts[i].includes(normalize(value));
     };
   }
-  var QUERY_KEYS = ["q", "sort", "page", "size"];
+  var QUERY_KEYS = ["sort", "page", "size"];
   var FILTER_PREFIX = "filter-";
   function readState(config, filter_types) {
     const query = new URLSearchParams(window.location.search);
@@ -2984,7 +2906,6 @@ var list = (() => {
     };
     const state = {
       sorting: [],
-      globalFilter: query.get("q") || "",
       columnFilters: [],
       pagination: { pageIndex: 0, pageSize: config.page_size }
     };
@@ -3012,7 +2933,6 @@ var list = (() => {
     Array.from(url.searchParams.keys()).forEach(function(key) {
       if (QUERY_KEYS.includes(key) || key.startsWith(FILTER_PREFIX)) url.searchParams.delete(key);
     });
-    if (state.globalFilter) url.searchParams.set("q", state.globalFilter);
     state.columnFilters.forEach(function(filter) {
       url.searchParams.set(FILTER_PREFIX + config.columns[Number(filter.id)].name, filter.value);
     });
@@ -3047,7 +2967,6 @@ var list = (() => {
       features: tableFeatures({
         coreReactivityFeature: storeReactivityBindings(),
         columnFilteringFeature,
-        globalFilteringFeature,
         rowSortingFeature,
         rowPaginationFeature,
         filteredRowModel: createFilteredRowModel(),
@@ -3071,13 +2990,6 @@ var list = (() => {
       getRowId: function(row) {
         return String(row.id);
       },
-      getColumnCanGlobalFilter: function(column) {
-        return !["boolean", "image", "content-link"].includes(columns[Number(column.id)].type);
-      },
-      globalFilterFn: function(row, column_id, value) {
-        const i = Number(column_id);
-        return row.original.texts[i].includes(normalizeFor(columns[i], value));
-      },
       autoResetPageIndex: false,
       initialState: state
     });
@@ -3088,7 +3000,7 @@ var list = (() => {
       return getState().sorting[0] || null;
     };
     const hasFilters = function() {
-      return getState().globalFilter != "" || getState().columnFilters.length > 0;
+      return getState().columnFilters.length > 0;
     };
     const canReorder = function() {
       return config.save_order_route !== null && getSort() === null && !hasFilters() && table2.getPageCount() <= 1;
@@ -3171,7 +3083,6 @@ var list = (() => {
       getState().columnFilters.forEach(function(filter) {
         filters[filter.id] = filter.value;
       });
-      $(".list-search input", $container).val(getState().globalFilter);
       $(".list-filters [data-column]", $table).each(function() {
         const value = this.dataset.column in filters ? filters[this.dataset.column] : "";
         if (this.type == "checkbox") setCheckbox(this, value);
@@ -3185,12 +3096,6 @@ var list = (() => {
       draw();
     }
     function initInputs() {
-      $container.on("input", ".list-search input", function() {
-        const value = this.value;
-        changeFilter(function() {
-          table2.setGlobalFilter(value);
-        });
-      });
       $table.on("input", ".list-filters [data-column]", function() {
         const column = this.dataset.column;
         let value = this.value;
@@ -3207,7 +3112,6 @@ var list = (() => {
       });
       $container.on("click", ".list-clear", function() {
         changeFilter(function() {
-          table2.setGlobalFilter("");
           table2.setColumnFilters([]);
           if (config.manual_order) table2.setSorting([]);
         });

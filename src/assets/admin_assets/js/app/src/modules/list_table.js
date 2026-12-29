@@ -1,6 +1,6 @@
 import {
 	columnFilteringFeature, constructTable, createFilteredRowModel, createPaginatedRowModel, createSortedRowModel,
-	globalFilteringFeature, rowPaginationFeature, rowSortingFeature, tableFeatures
+	rowPaginationFeature, rowSortingFeature, tableFeatures
 } from '@tanstack/table-core';
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings';
 import global from './global';
@@ -18,12 +18,6 @@ function escapeHtml(value)
 export function normalize(value)
 {
 	return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').trim();
-}
-
-// dates can be searched with or without spaces
-function normalizeFor(column, value)
-{
-	return (column.type == 'date' ? normalize(value).replace(/\s/g, '') : normalize(value));
 }
 
 export function formatDate(value, pattern)
@@ -47,7 +41,7 @@ Each row is transformed into:
 {
 	id, 
 	values, // for sorting
-	texts,  // normalized, for searching; null if a column can't be searched
+	texts,  // normalized, for filtering; null if a column can't be filtered by text
 	html    // null for columns drawn by drawCell
 }
 */
@@ -62,13 +56,12 @@ function prepareRow(row, config, trans)
 		
 		if (html !== null) text = htmlToText(html);
 		else if (column.type == 'text') text = value;
-		else if (column.type == 'date') text = formatDate(value, config.date_pattern);
 		
 		if (value === null) value = text;
 		if (column.type == 'boolean') value = (value ? 1 : 0);
 		
 		item.values.push(value);
-		item.texts.push(text === null || column.type == 'boolean' ? null : normalizeFor(column, text));
+		item.texts.push(text === null || column.type == 'boolean' ? null : normalize(text));
 		item.html.push(html);
 	});
 	
@@ -113,7 +106,7 @@ function filterRow(filter_types)
 
 //== state is kept in the address, so that reload, back button and shared links work ==
 
-const QUERY_KEYS = [ 'q', 'sort', 'page', 'size' ];
+const QUERY_KEYS = [ 'sort', 'page', 'size' ];
 const FILTER_PREFIX = 'filter-';
 
 function readState(config, filter_types)
@@ -125,7 +118,6 @@ function readState(config, filter_types)
 	
 	const state = {
 		sorting: [], 
-		globalFilter: query.get('q') || '', 
 		columnFilters: [], 
 		pagination: { pageIndex: 0, pageSize: config.page_size }
 	};
@@ -161,7 +153,6 @@ function writeState(state, config, page_size)
 		if (QUERY_KEYS.includes(key) || key.startsWith(FILTER_PREFIX)) url.searchParams.delete(key);
 	});
 	
-	if (state.globalFilter) url.searchParams.set('q', state.globalFilter);
 	state.columnFilters.forEach(function(filter) {
 		url.searchParams.set(FILTER_PREFIX + config.columns[Number(filter.id)].name, filter.value);
 	});
@@ -207,7 +198,6 @@ export function createListTable($container, trans, config)
 		features: tableFeatures({
 			coreReactivityFeature: storeReactivityBindings(), 
 			columnFilteringFeature, 
-			globalFilteringFeature, 
 			rowSortingFeature, 
 			rowPaginationFeature, 
 			filteredRowModel:  createFilteredRowModel(), 
@@ -227,20 +217,13 @@ export function createListTable($container, trans, config)
 			};
 		}), 
 		getRowId: function(row) { return String(row.id); }, 
-		getColumnCanGlobalFilter: function(column) {
-			return ![ 'boolean', 'image', 'content-link' ].includes(columns[Number(column.id)].type);
-		}, 
-		globalFilterFn: function(row, column_id, value) {
-			const i = Number(column_id);
-			return row.original.texts[i].includes(normalizeFor(columns[i], value));
-		}, 
 		autoResetPageIndex: false, 
 		initialState: state
 	});
 	
 	const getState    = function() { return table.store.state; };
 	const getSort     = function() { return getState().sorting[0] || null; };
-	const hasFilters  = function() { return getState().globalFilter != '' || getState().columnFilters.length > 0; };
+	const hasFilters  = function() { return getState().columnFilters.length > 0; };
 	const canReorder  = function() {
 		return config.save_order_route !== null && getSort() === null && !hasFilters() && table.getPageCount() <= 1;
 	};
@@ -360,7 +343,6 @@ export function createListTable($container, trans, config)
 		const filters = {};
 		getState().columnFilters.forEach(function(filter) { filters[filter.id] = filter.value; });
 		
-		$('.list-search input', $container).val(getState().globalFilter);
 		$('.list-filters [data-column]', $table).each(function() {
 			const value = (this.dataset.column in filters ? filters[this.dataset.column] : '');
 			if (this.type == 'checkbox') setCheckbox(this, value);
@@ -378,11 +360,6 @@ export function createListTable($container, trans, config)
 	
 	function initInputs()
 	{
-		$container.on('input', '.list-search input', function() {
-			const value = this.value;
-			changeFilter(function() { table.setGlobalFilter(value); });
-		});
-		
 		$table.on('input', '.list-filters [data-column]', function() {
 			const column = this.dataset.column;
 			let value = this.value;
@@ -399,7 +376,6 @@ export function createListTable($container, trans, config)
 		
 		$container.on('click', '.list-clear', function() {
 			changeFilter(function() {
-				table.setGlobalFilter('');
 				table.setColumnFilters([]);
 				if (config.manual_order) table.setSorting([]);
 			});

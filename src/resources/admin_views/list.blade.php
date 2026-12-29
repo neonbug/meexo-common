@@ -59,27 +59,22 @@
 @stop
 
 @section('content')
-	@if (Route::has($add_route))
-		<a href="{{ route($add_route) }}" class="ui large label grey">
-			<i class="plus icon"></i> {{ trans('common::admin.list.add-action') }}
-		</a>
-	@endif
-
-	@foreach (($top_routes ?? []) as $top_route)
-		<a href="{{ $top_route['route'] }}" class="ui large label grey">
-			<i class="{{ $top_route['icon'] }}"></i> {{ $top_route['title'] }}
-		</a>
-	@endforeach
-
 	{{-- rows, pages and states of controls are drawn by list.js --}}
 	<div class="items-list">
 		<div class="list-toolbar">
-			<div class="ui icon input list-search">
-				<input type="search" placeholder="{{ trans('common::admin.list.table.search') }}"
-					aria-label="{{ trans('common::admin.list.table.search') }}" />
-				<i class="search icon"></i>
-			</div>
-			<button type="button" class="ui basic button list-clear" style="display: none;">
+			@if (Route::has($add_route))
+				<a href="{{ route($add_route) }}" class="ui large label grey">
+					<i class="plus icon"></i> {{ trans('common::admin.list.add-action') }}
+				</a>
+			@endif
+			
+			@foreach (($top_routes ?? []) as $top_route)
+				<a href="{{ $top_route['route'] }}" class="ui large label grey">
+					<i class="{{ $top_route['icon'] }}"></i> {{ $top_route['title'] }}
+				</a>
+			@endforeach
+
+			<button type="button" class="ui large basic label list-clear" style="display: none;">
 				<i class="remove icon"></i>
 				{{ trans('common::admin.list.table.' . ($table['manual_order'] ? 'clear-all' : 'clear')) }}
 			</button>

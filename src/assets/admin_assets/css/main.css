@@ -283,20 +283,21 @@ body
 	-webkit-appearance: none;
 }
 
-.items-list
-{
-	margin-top: 14px;
-}
 	.list-toolbar
 	{
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
+		min-height: 34px;
 	}
-		.list-toolbar .list-search
+		.list-toolbar > .label
 		{
-			flex: 0 1 320px;
+			margin: 0px;
+		}
+		.list-toolbar > .list-clear
+		{
+			cursor: pointer;
 		}
 	.items-list .list-sort
 	{
