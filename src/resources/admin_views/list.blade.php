@@ -68,6 +68,12 @@
 				</a>
 			@endif
 			
+			@if (($export_url ?? null) !== null)
+				<a href="{{ $export_url }}" class="ui large label grey">
+					<i class="file excel outline icon"></i> {{ trans('common::admin.list.export-action') }}
+				</a>
+			@endif
+			
 			@foreach (($top_routes ?? []) as $top_route)
 				<a href="{{ $top_route['route'] }}" class="ui large label grey">
 					<i class="{{ $top_route['icon'] }}"></i> {{ $top_route['title'] }}

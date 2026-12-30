@@ -1,6 +1,7 @@
 <?php namespace Neonbug\Common\Helpers;
 
 use App;
+use Collator;
 use Route;
 use CroppaExt;
 use DateTimeInterface;
@@ -176,6 +177,37 @@ class AdminListTable {
 		if (!array_key_exists($field_name, $this->fields)) return null;
 
 		return [ 'name' => $field_name, 'desc' => strtolower($sort[$field_name]) == 'desc' ];
+	}
+
+	/**
+	 * Sorts items the same way as list.js does when the list is opened
+	 */
+	public function sortItemsAsShown($items)
+	{
+		$items = $this->sortItems($items);
+		$sort  = ($items->isEmpty() ? null : $this->getDefaultSort($items->first()->getKeyName(), $this->hasManualOrder()));
+		if ($sort === null) return $items;
+
+		$collator = new Collator($this->getLocale());
+		$collator->setAttribute(Collator::NUMERIC_COLLATION, Collator::ON);
+
+		$values = $items->map(function($item) use ($sort) { return $this->getSortValue($item, $sort['name']); })->all();
+		$keys   = array_keys($values);
+		usort($keys, function($a, $b) use ($values, $sort, $collator) {
+			$x = $values[$a];
+			$y = $values[$b];
+			$order = (is_string($x) || is_string($y) ? $collator->compare((string)$x, (string)$y) : $x <=> $y);
+			return ($sort['desc'] ? -$order : $order);
+		});
+
+		return collect($keys)->map(function($key) use ($items) { return $items[$key]; });
+	}
+
+	protected function getSortValue($item, $field_name)
+	{
+		$field = $this->fields[$field_name];
+		$value = $this->getValue($item, $field_name, $field);
+		return ($value === null ? trim(strip_tags($this->renderView($item, $field_name, $field))) : $value);
 	}
 
 	// first element is item's id, followed by values of columns

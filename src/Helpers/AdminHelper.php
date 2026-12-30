@@ -178,6 +178,14 @@ class AdminHelper {
 			'top_routes'   => $top_routes
 		];
 		
+		$can_export = AdminListExport::isAvailable($options);
+		if (Request::query('export') === 'xlsx')
+		{
+			abort_unless($can_export, 404);
+			return (new AdminListExport($params, $options))->download($repo_class);
+		}
+		$params['export_url'] = ($can_export ? Request::fullUrlWithQuery([ 'export' => 'xlsx' ]) : null);
+		
 		$common_helper = App::make('\Neonbug\Common\Helpers\CommonHelper');
 		$admin_helper  = App::make('\Neonbug\Common\Helpers\AdminHelper');
 		
