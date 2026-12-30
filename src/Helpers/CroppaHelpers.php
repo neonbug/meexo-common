@@ -18,12 +18,17 @@ class CroppaHelpers extends \Bkwld\Croppa\Helpers {
 	 * @return string The new path to your thumbnail
 	 * @see Bkwld\Croppa\URL::generate()
 	 */
-	public function url($url, $width = null, $height = null, $options = null) {
+	public function url($url, $width = null, $height = null, $options = null): string {
 		$config_ignore = Config::get('croppa.ignore');
 		
 		return (($width == null && $height == null) || preg_match('#'.$config_ignore.'#', $url) ? 
 			$this->rawUrl($url) : 
-			parent::url($url, $width, $height, $options));
+			parent::url(
+				$url, 
+				$width ? (int) round((float) $width) : null, 
+				$height ? (int) round((float) $height) : null, 
+				$options
+			));
 	}
 
 	/**
@@ -36,7 +41,7 @@ class CroppaHelpers extends \Bkwld\Croppa\Helpers {
 	 * @return string The new path to your thumbnail
 	 * @see Bkwld\Croppa\URL::generate()
 	 */
-	public function url_resize($url, $width = null, $height = null, $options = []) {
+	public function url_resize($url, $width = null, $height = null, $options = []): string {
 		return $this->url($url, $width, $height, array_merge(['resize'], $options));
 	}
 	

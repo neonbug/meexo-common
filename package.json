@@ -1,0 +1,13 @@
+{
+	"name": "meexo-common",
+	"private": true,
+	"description": "Builds admin scripts",
+	"scripts": {
+		"build": "node build.mjs",
+		"watch": "node build.mjs --watch"
+	},
+	"devDependencies": {
+		"@tanstack/table-core": "9.3.8",
+		"esbuild": "0.28.2"
+	}
+}

@@ -3,7 +3,7 @@
 use App;
 use Request;
 use Auth;
-use Cache;
+use Neonbug\Common\Helpers\ItemCache;
 
 abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 	
@@ -30,7 +30,9 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$this->getListTitle(), 
 			config($this->getConfigPrefix() . '.list.fields'), 
 			$this->getRoutePrefix(), 
-			$this->getRepository()
+			$this->getRepository(), 
+			[], 
+			config($this->getConfigPrefix() . '.list')
 		);
 	}
 	
@@ -88,7 +90,7 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			true
 		);
 		
-		Cache::forget($this->getPackageName() . '::items');
+		ItemCache::forgetItems($this->getPackageName());
 		
 		return $retval;
 	}
@@ -165,8 +167,8 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			false
 		);
 		
-		Cache::forget($this->getPackageName() . '::item::' . $item->{$item->getKeyName()});
-		Cache::forget($this->getPackageName() . '::items');
+		ItemCache::forgetItem($this->getPackageName(), $item->{$item->getKeyName()});
+		ItemCache::forgetItems($this->getPackageName());
 		
 		return $retval;
 	}
@@ -198,8 +200,8 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		
 		$this->admin_helper->deleteItem($id, $model, $item->getKeyName());
 		
-		Cache::forget($this->getPackageName() . '::item::' . $item->{$item->getKeyName()});
-		Cache::forget($this->getPackageName() . '::items');
+		ItemCache::forgetItem($this->getPackageName(), $item->{$item->getKeyName()});
+		ItemCache::forgetItems($this->getPackageName());
 		
 		return [ 'success' => true ];
 	}
@@ -209,6 +211,7 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		$id_language = Request::input('id_language');
 		$value       = Request::input('value');
 		$name        = Request::input('name', 'slug');
+		$id_item     = Request::input('id_item') ?? -1; //-1 when adding a new item
 		
 		$valid = !App::make('ResourceRepository')->slugExists($this->getRoutePrefix(), $id_language, $value, $id_item, $name);
 		
@@ -242,10 +245,10 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			}
 			$item->save();
 			
-			Cache::forget($this->getPackageName() . '::item::' . $item->{$item->getKeyName()});
+			ItemCache::forgetItem($this->getPackageName(), $item->{$item->getKeyName()});
 		}
 		
-		Cache::forget($this->getPackageName() . '::items');
+		ItemCache::forgetItems($this->getPackageName());
 		
 		return [ 'success' => true ];
 	}

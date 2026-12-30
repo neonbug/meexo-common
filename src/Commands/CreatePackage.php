@@ -140,6 +140,10 @@ class CreatePackage extends Command {
 			file_put_contents($package_path . $template_destination['dir'] . $template_destination['file'], $contents);
 		}
 		
+		//service provider registers this directory, so it has to exist, even in Git
+		mkdir($package_path . 'resources/admin_views/', 0755, true);
+		touch($package_path . 'resources/admin_views/.gitkeep');
+		
 		//inform user we're done
 		$step_idx = 1;
 		
@@ -153,7 +157,8 @@ class CreatePackage extends Command {
 			realpath($packages_path . $name . '/' . $trans_dir . 'admin.php') . ' and ' . 
 			realpath($packages_path . $name . '/' . $trans_dir . 'frontend.php') . ', ');
 		$this->line(($step_idx++) . ') add ' . $namespace . '\\' . $name . '\Providers\ServiceProvider::class to ' . 
-			'$package_providers array in file /config/app.php, ');
+			'$package_providers array in file ' . 
+			(file_exists(base_path('bootstrap/providers.php')) ? '/bootstrap/providers.php' : '/config/app.php') . ', ');
 		
 		if ($is_neonbug_package)
 		{

@@ -40,8 +40,22 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		
 		$this->publishes([
 			__DIR__.'/../config/' . static::PACKAGE_NAME . '.php' => config_path('neonbug/' . static::PACKAGE_NAME . '.php'),
+			__DIR__.'/../config/file_manager.php' => config_path('neonbug/file_manager.php'),
 		]);
 		
+		//================
+		//== MIDDLEWARE ==
+		//================
+		$middleware = [
+			'auth.admin' => \Neonbug\Common\Http\Middleware\AuthenticateAdmin::class,
+			'admin.menu' => \Neonbug\Common\Http\Middleware\AdminMenu::class,
+			'online'     => \Neonbug\Common\Http\Middleware\Online::class,
+		];
+		foreach (array_diff_key($middleware, Route::getMiddleware()) as $alias => $class) // site can have its own
+		{
+			Route::aliasMiddleware($alias, $class);
+		}
+
 		//============
 		//== ROUTES ==
 		//============
@@ -58,7 +72,7 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 			$routes = Route::getRoutes();
 			foreach ($routes as $route)
 			{
-				if (stripos($route->getName(), '::admin::') !== false)
+				if (stripos((string) $route->getName(), '::admin::') !== false)
 				{
 					if (!in_array('admin.menu', $route->middleware())) continue;
 					if (!in_array('GET', $route->methods())) continue; //only list routes for GET
@@ -123,6 +137,16 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		
 		//admin
 		Route::get('admin', function() { return redirect(route('admin-home')); });
+		
+		Route::group(['prefix' => 'admin/file-manager/{type}', 'middleware' => ['auth.admin'], 'role' => '*'], function($router)
+		{
+			$file_manager_controller = '\Neonbug\Common\Http\Controllers\FileManagerController';
+			
+			$router->get('browse',  $file_manager_controller . '@browse');
+			$router->post('upload', $file_manager_controller . '@upload');
+			$router->match(['GET', 'POST'], 'api/{path}', $file_manager_controller . '@api')->where('path', '.*');
+		});
+		
 		Route::group(['prefix' => $admin_locale . '/admin'], function($router)
 		{
 			$auth_controller = '\Neonbug\Common\Http\Controllers\Auth\AuthController';
@@ -171,9 +195,21 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 	 */
 	public function register()
 	{
+		$this->mergeConfigFrom(__DIR__.'/../config/common.php', 'neonbug.common'); // sites can have an older config
+		$this->mergeConfigFrom(__DIR__.'/../config/file_manager.php', 'neonbug.file_manager');
+		
 		//===========
 		//== BINDS ==
 		//===========
+		$this->commands([
+			\Neonbug\Common\Commands\CreatePackage::class,
+			\Neonbug\Common\Commands\AdminVendorPublish::class,
+		]);
+
+		$this->app->extend(\Illuminate\Foundation\Console\RouteCacheCommand::class, function($command, $app) {
+			return new \Neonbug\Common\Commands\RouteCache($app['files']);
+		});
+		
 		$this->app->singleton('session', function($app) { return new \Neonbug\Common\Session\SessionManager($app); });
 		$this->app->singleton('Illuminate\Session\Middleware\StartSession', '\Neonbug\Common\Session\Middleware\StartSession');
 		

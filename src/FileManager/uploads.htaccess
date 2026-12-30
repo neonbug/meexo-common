@@ -1,0 +1,38 @@
+# This file is created by the file manager in the admin area. Your changes would be
+# overwritten. It only works on Apache; on nginx, disable scripts in the uploads
+# directory in the server's configuration.
+
+# Never serve or run server scripts, including files like "a.php.jpg"
+<IfModule mod_alias.c>
+  RedirectMatch 403 "(?i)\.(php[0-9]*|phps|pht|phtml?|phar)(\.|/|$)"
+  RedirectMatch 403 "(?i)\.(inc|cgi|fcgi|pl|py|pyc|pyo|pcgi|pcgi3|pcgi4|pcgi5|pchi6|rb|sh|asp|aspx|asa|ashx|asmx|cer|jsp|jspx|shtml|shtm|stm)(/|$)"
+</IfModule>
+
+# mod_php.c is PHP 8
+<IfModule mod_php.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_php4.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_php5.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_php6.c>
+  php_flag engine Off
+</IfModule>
+<IfModule mod_cgi.c>
+  Options -ExecCGI
+</IfModule>
+
+RemoveHandler .php .php3 .php4 .php5 .php6 .php7 .php8 .phps .pht .phtm .phtml .phar .inc .cgi .fcgi .pl .py .pyc .pyo .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .rb .sh .asp .aspx .asa .ashx .asmx .cer .jsp .jspx .shtml .shtm .stm
+RemoveType .php .php3 .php4 .php5 .php6 .php7 .php8 .phps .pht .phtm .phtml .phar .inc .cgi .fcgi .pl .py .pyc .pyo .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .rb .sh .asp .aspx .asa .ashx .asmx .cer .jsp .jspx .shtml .shtm .stm
+SetHandler None
+SetHandler default-handler
+
+# Remove both lines below if you want to render HTML files from the upload folder
+AddType text/plain .html
+AddType text/plain .htm

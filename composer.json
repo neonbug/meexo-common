@@ -5,15 +5,17 @@
 	"license": "MIT",
 	"type": "library",
 	"require": {
-		"bkwld/croppa": "~4.0",
+		"php": "^8.3",
+		"illuminate/support": "^13.0",
+		"bkwld/croppa": "^8.0",
 		"flowjs/flow-php-server": "^1.0.3",
 		"google/auth": "^1.18",
-		"guzzlehttp/guzzle": "^6.3|^7.0",
-		"sendgrid/sendgrid": "^7.5.1"
+		"guzzlehttp/guzzle": "^7.2"
 	},
 	"autoload": {
 		"psr-4": {
-			"Neonbug\\Common\\": "src"
+			"Neonbug\\Common\\": "src",
+			"RFM\\": "lib/fileimagemanager/src"
 		}
 	}
 }

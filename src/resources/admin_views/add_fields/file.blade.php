@@ -7,8 +7,11 @@
 		@endif
 	</th>
 	<td>
-		<div class="field">
-			<input type="file" name="field[{{ $id_language }}][{{ $field['name'] }}]" data-name="{{ $field['name'] }}" />
+		<div class="field" data-name="field[{{ $id_language }}][{{ $field['name'] }}]">
+			<input type="file" name="field[{{ $id_language }}][{{ $field['name'] }}]" data-name="{{ $field['name'] }}"
+				accept="{{ App::make('\Neonbug\Common\Helpers\UploadHelper')->getAcceptAttribute($field) }}"
+				class="validation-file-type" />
+			<div class="error-label ui pointing red basic label"></div>
 			
 			@if (array_key_exists('note', $field) && $field['note'] != '')
 				<div><div class="ui pointing label">{{ trans($field['note']) }}</div></div>

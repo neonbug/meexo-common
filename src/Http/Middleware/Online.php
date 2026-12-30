@@ -13,9 +13,9 @@ class Online {
 	 */
 	public function handle($request, Closure $next)
 	{
-		if (env('APP_ONLINE', true) === false)
+		if (config('neonbug.common.online', true) === false)
 		{
-			return response()->view('offline');
+			return response()->make(view()->first([ 'offline', 'common::offline' ]), 503);
 		}
 		
 		return $next($request);

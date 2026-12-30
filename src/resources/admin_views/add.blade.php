@@ -8,7 +8,8 @@
 			slug_empty: {!! json_encode(trans('common::admin.add.errors.slug-empty')) !!}, 
 			slug_already_exists: {!! json_encode(trans('common::admin.add.errors.slug-already-exists')) !!}, 
 			validation_required: {!! json_encode(trans('common::admin.add.errors.validation.required')) !!}, 
-			validation_number: {!! json_encode(trans('common::admin.add.errors.validation.number')) !!}
+			validation_number: {!! json_encode(trans('common::admin.add.errors.validation.number')) !!}, 
+			validation_file_type: {!! json_encode(trans('common::admin.add.errors.validation.file-type')) !!}
 		}
 	};
 	

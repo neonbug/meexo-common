@@ -282,3 +282,212 @@ body
 {
 	-webkit-appearance: none;
 }
+
+	.list-toolbar
+	{
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+		.list-toolbar > .label
+		{
+			margin: 0px;
+		}
+	.items-list .list-sort
+	{
+		padding: 0px;
+		border: 0px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+		.items-list .list-sort > .icon
+		{
+			margin: 0px;
+			opacity: 0.3;
+		}
+		.items-list th[aria-sort="ascending"] .list-sort > .icon,
+		.items-list th[aria-sort="descending"] .list-sort > .icon
+		{
+			opacity: 1;
+		}
+	.ui.table.items-table > thead > tr > th
+	{
+		white-space: nowrap;
+	}
+	.ui.table.items-table > thead > tr.list-filters > th
+	{
+		padding-top: 8px;
+		padding-bottom: 8px;
+		vertical-align: middle;
+		border-top: 0px;
+		font-weight: normal;
+	}
+		.list-filters input[type="text"], .list-page-size select
+		{
+			padding: 5px 8px;
+			border: 1px solid rgba(34, 36, 38, 0.15);
+			border-radius: 4px;
+			background-color: #ffffff;
+			font: inherit;
+		}
+		.list-filters input[type="text"]
+		{
+			width: 100%;
+			min-width: 60px;
+		}
+		.list-filter
+		{
+			position: relative;
+		}
+			.list-filters .list-filter > input
+			{
+				padding-right: 24px;
+			}
+			.list-filter > button
+			{
+				position: absolute;
+				top: 0px;
+				right: 0px;
+				bottom: 0px;
+				width: 24px;
+				padding: 0px;
+				border: 0px;
+				background: none;
+				color: inherit;
+				opacity: 0.4;
+				cursor: pointer;
+			}
+			.list-filter > button:hover
+			{
+				opacity: 0.9;
+			}
+			.list-filter > input:placeholder-shown + button
+			{
+				display: none;
+			}
+				.list-filter > button > .icon
+				{
+					margin: 0px;
+				}
+		.list-filters input[type="checkbox"]
+		{
+			width: 18px;
+			height: 18px;
+			margin: 0px;
+			vertical-align: middle;
+			cursor: pointer;
+		}
+	.ui.table.items-table > thead > tr > th.list-id
+	{
+		width: 1px; /* as narrow as its filter */
+	}
+		.list-filters .list-fixed input[type="text"]
+		{
+			min-width: 0px;
+		}
+		.list-filters .list-id input[type="text"]
+		{
+			width: 80px;
+		}
+	.ui.table.items-table > thead > tr > th.list-date
+	{
+		width: 125px;
+	}
+	.items-table .list-date
+	{
+		white-space: nowrap;
+	}
+	.items-table .items-order-handle
+	{
+		cursor: move;
+	}
+	.items-table .list-order-disabled
+	{
+		cursor: not-allowed;
+	}
+	.items-table .list-placeholder > td
+	{
+		background-color: #f2711c2b;
+	}
+	.items-table .list-empty > td
+	{
+		text-align: center;
+	}
+	.list-footer
+	{
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+		.list-pages
+		{
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+			.list-pages > button, .list-pages > span
+			{
+				min-width: 34px;
+				height: 34px;
+				padding: 0px 8px;
+				line-height: 32px;
+				text-align: center;
+			}
+			.list-pages > span
+			{
+				min-width: 20px;
+				padding: 0px;
+				color: rgba(0, 0, 0, 0.4);
+			}
+			.list-pages > button
+			{
+				border: 1px solid rgba(34, 36, 38, 0.15);
+				border-radius: 4px;
+				background-color: #ffffff;
+				color: inherit;
+				font-family: inherit;
+				font-size: inherit;
+				cursor: pointer;
+			}
+			.list-pages > button:hover
+			{
+				background-color: #f3f4f5;
+			}
+			.list-pages > button:focus-visible, .list-pages > select:focus-visible
+			{
+				outline: 2px solid #f2711c;
+				outline-offset: 1px;
+			}
+			.list-pages > select
+			{
+				height: 34px;
+				padding: 0px 4px;
+				border: 1px solid #f2711c;
+				border-radius: 4px;
+				background-color: #f2711c;
+				color: #ffffff;
+				font: inherit;
+				font-weight: bold;
+				cursor: pointer;
+			}
+				.list-pages > select > option
+				{
+					background-color: #ffffff;
+					color: #000000;
+				}
+			.list-pages > button:disabled
+			{
+				background-color: transparent;
+				opacity: 0.4;
+				cursor: default;
+			}
+				.list-pages > button > .icon
+				{
+					margin: 0px;
+				}

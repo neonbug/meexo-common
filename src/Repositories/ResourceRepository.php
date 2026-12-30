@@ -13,7 +13,8 @@ class ResourceRepository {
 			$resources = Resource::where('id_language', $id_language)
 				->where('column_name', 'slug')
 				->where('value', '!=', '')
-				->get();
+				->toBase() // plain rows load much faster than models
+				->get([ 'table_name', 'id_row', 'value' ]);
 			$this->cached_slugs[$id_language] = array();
 			foreach ($resources as $resource)
 			{
@@ -126,7 +127,8 @@ class ResourceRepository {
 			$obj->$column_name = $value;
 		}
 	}
-	public function inflateObjectsWithValues($objects, $id_language)
+	// $column_names limits which columns are loaded; null loads all of them
+	public function inflateObjectsWithValues($objects, $id_language, $column_names = null)
 	{
 		$ids = [];
 		$id_to_idx = [];
@@ -148,7 +150,11 @@ class ResourceRepository {
 		$resources = Resource::where('table_name', $table_name)
 			->whereIn('id_row', $ids)
 			->where('id_language', $id_language)
-			->get();
+			->when($column_names !== null, function($query) use ($column_names) {
+				$query->whereIn('column_name', $column_names);
+			})
+			->toBase()
+			->get([ 'id_row', 'column_name', 'value' ]);
 		
 		foreach ($resources as $resource)
 		{

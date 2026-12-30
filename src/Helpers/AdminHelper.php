@@ -5,18 +5,20 @@ use Str;
 use Cache;
 use Request;
 use Event;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 //TODO this class isn't very pretty; refactor!
 class AdminHelper {
 	
-	public function getListItems($repo_class)
+	// $column_names limits which language dependent columns are loaded; null loads all of them
+	public function getListItems($repo_class, $column_names = null)
 	{
 		$language      = App::make('Language');
 		$resource_repo = App::make('ResourceRepository');
 		$item_repo     = App::make($repo_class);
 		
 		$items = $item_repo->getForAdminList();
-		$resource_repo->inflateObjectsWithValues($items, $language->id_language);
+		$resource_repo->inflateObjectsWithValues($items, $language->id_language, $column_names);
 		
 		return $items;
 	}
@@ -162,15 +164,12 @@ class AdminHelper {
 	}
 	
 	//rendering
-	public function adminList($package_name, Array $title, Array $fields, $prefix, $repo_class, $top_routes = [])
+	public function adminList($package_name, Array $title, Array $fields, $prefix, $repo_class, $top_routes = [], 
+		Array $options = [])
 	{
-		$items = App::make('\Neonbug\Common\Helpers\AdminHelper')
-			->getListItems($repo_class);
-		
 		$params = [
 			'package_name' => $package_name, 
 			'title'        => $title, 
-			'items'        => $items, 
 			'fields'       => $fields, 
 			'add_route'    => $prefix . '::admin::add', 
 			'edit_route'   => $prefix . '::admin::edit', 
@@ -179,8 +178,21 @@ class AdminHelper {
 			'top_routes'   => $top_routes
 		];
 		
-		return App::make('\Neonbug\Common\Helpers\CommonHelper')
-			->loadAdminView('common', 'list', $params);
+		$common_helper = App::make('\Neonbug\Common\Helpers\CommonHelper');
+		$admin_helper  = App::make('\Neonbug\Common\Helpers\AdminHelper');
+		
+		// sites can have their own list view, which draws all items by itself
+		if (!AdminListTable::isPackageView($common_helper->resolveAdminViewName('common', 'list')))
+		{
+			$params['items'] = $admin_helper->getListItems($repo_class);
+			return $common_helper->loadAdminView('common', 'list', $params);
+		}
+		
+		$table = new AdminListTable($params, $options);
+		$params['items'] = $table->sortItems($admin_helper->getListItems($repo_class, $table->getColumnNames()));
+		$params['table'] = $table->getConfig($params['items']);
+		
+		return $common_helper->loadAdminView('common', 'list', $params);
 	}
 	
 	public function adminAdd($package_name, Array $title, Array $language_dependent_fields, 
@@ -298,6 +310,18 @@ class AdminHelper {
 			}
 		}
 		
+		// don't save anything if any of the files can't be uploaded
+		$file_errors = $this->validateFiles($files, $language_independent_fields, $language_dependent_fields);
+		if (sizeof($file_errors) > 0)
+		{
+			// thrown, so that controllers don't continue as if the item was saved
+			throw new HttpResponseException(
+				redirect(route($prefix . '::admin::' . $route_postfix,
+					($is_add ? [] : [ $item->{$item->getKeyName()} ])))
+					->withErrors($file_errors)
+			);
+		}
+
 		// handle files
 		$file_fields = $this->handleFileUpload($fields, $files, $prefix);
 		
@@ -412,6 +436,30 @@ class AdminHelper {
 			]);
 	}
 	
+	protected function validateFiles(Array $files, Array $language_independent_fields, Array $language_dependent_fields)
+	{
+		$upload_helper = App::make('\Neonbug\Common\Helpers\UploadHelper');
+		$errors = [];
+
+		foreach ($files as $id_language=>$file_fields)
+		{
+			$fields = array_column($id_language == -1 ? $language_independent_fields : $language_dependent_fields, null, 'name');
+
+			foreach ($file_fields as $field_name=>$file)
+			{
+				if ($file == null) continue;
+
+				$field = $fields[$field_name] ?? [];
+				if ($upload_helper->isAllowed($file->getClientOriginalName(), $field)) continue;
+
+				$errors[] = $file->getClientOriginalName() . ': ' . trans('common::admin.add.errors.validation.file-type',
+					[ 'extensions' => implode(', ', $upload_helper->getAllowedExtensions($field)) ]);
+			}
+		}
+
+		return $errors;
+	}
+
 	protected function handleFileUpload(Array $fields, Array $files, $directory)
 	{
 		$new_fields = [];
@@ -443,7 +491,7 @@ class AdminHelper {
 				if ($files[$id_language][$field_name] == null) continue;
 				if (!$file->isValid()) continue;
 				
-				$filename = $file->getClientOriginalName();
+				$filename = App::make('\Neonbug\Common\Helpers\UploadHelper')->cleanFilename($file->getClientOriginalName());
 				//TODO we shouldn't know of 'uploads' directory here; move it to a config or sth
 				
 				if (file_exists('uploads/' . $directory . '/' . $filename))

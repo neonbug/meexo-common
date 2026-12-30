@@ -108,7 +108,7 @@ function markSlugField(slug_field, is_error) {
 	}
 }
 
-var validation_selector = '.validation-required, .validation-int, .validation-image-required';
+var validation_selector = '.validation-required, .validation-int, .validation-image-required, .validation-file-type';
 function initValidation() {
 	$(validation_selector).change(function() {
 		validateItem($(this));
@@ -167,6 +167,17 @@ function validateItem(item) {
 		}
 	}
 	
+	if (item.hasClass('validation-file-type') && item.val().length > 0)
+	{
+		var extensions = item.attr('accept').split(',');
+		var filename   = item.val().toLowerCase();
+		if (!extensions.some(function(extension) { return filename.endsWith(extension); }))
+		{
+			error = app_data.trans.errors.validation_file_type
+				.replace(':extensions', extensions.join(', ').replaceAll('.', ''));
+		}
+	}
+
 	if (error == '')
 	{
 		field.removeClass('error');
@@ -230,7 +241,7 @@ function initRichEditors() {
 		:
 		'Print,Preview,Save,Templates,Find,Replace,SelectAll,Scayt,Form,Checkbox,Radio,TextField,Textarea,Select,Button,ImageButton,HiddenField,Language,BidiRtl,BidiLtr,About,Flash,NewPage';
 	
-	var file_browser_base_href = app_data.config.base_url + '/vendor/common/admin_assets/js/ckeditor/plugins/kcfinder/';
+	var file_manager_base_href = app_data.config.base_url + '/admin/file-manager/';
 	
 	$('textarea[data-type="rich_text"]').each(function(idx, el) {
 		var config = {
@@ -253,13 +264,11 @@ function initRichEditors() {
 				{ name: 'about', groups: [ 'about' ] }
 			], 
 			removeButtons: remove_buttons, 
-			filebrowserBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=files', 
-			filebrowserImageBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=images', 
-			filebrowserFlashBrowseUrl: file_browser_base_href + 'browse.php?opener=ckeditor&type=flash', 
-			filebrowserUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=files', 
-			filebrowserImageUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=images', 
-			filebrowserFlashUploadUrl: file_browser_base_href + 'upload.php?opener=ckeditor&type=flash',
-			height: el.dataset.height ?? 200,
+			filebrowserBrowseUrl: file_manager_base_href + 'files/browse?editor=ckeditor', 
+			filebrowserImageBrowseUrl: file_manager_base_href + 'images/browse?editor=ckeditor', 
+			filebrowserUploadUrl: file_manager_base_href + 'files/upload', 
+			filebrowserImageUploadUrl: file_manager_base_href + 'images/upload', 
+			height: el.dataset.height ?? 550,
 		};
 		
 		if (el.dataset.extraPlugins !== undefined && el.dataset.extraPlugins != '')

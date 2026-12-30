@@ -2,6 +2,8 @@
 
 class FormatterHelper {
 	
+	const SHORT_DATE_PATTERN = 'DD. MM. YYYY';
+	
 	private $moment_format_transformer;
 	private $moment_locales;
 	private $current_locale;
@@ -23,9 +25,10 @@ class FormatterHelper {
 		return $this->current_locale;
 	}
 	
+	// the same for all browsers, unless a specific locale is requested
 	public function getShortDatePattern($locale = null)
 	{
-		if ($locale == null) $locale = $this->current_locale;
+		if ($locale == null) return static::SHORT_DATE_PATTERN;
 		return $this->moment_locales[$locale]['L'];
 	}
 	public function getPhpShortDatePattern($locale = null)

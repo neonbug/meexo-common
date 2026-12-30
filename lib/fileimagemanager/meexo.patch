@@ -1,0 +1,373 @@
+diff --git a/frontend/App.vue b/frontend/App.vue
+index d0f9752..c009038 100644
+--- a/frontend/App.vue
++++ b/frontend/App.vue
+@@ -61,6 +61,8 @@ onMounted(async () => {
+   }
+   const lastPath = fileStore.getLastPath()
+   await fileStore.loadDirectory(lastPath)
++  // The last folder might not exist anymore
++  if (fileStore.loadError && lastPath) await fileStore.loadDirectory('')
+   // Load sidebar tree after initial content is visible (fire and forget)
+   sidebarStore.loadTree()
+ })
+diff --git a/frontend/api/client.ts b/frontend/api/client.ts
+index 5890ebb..0ce979a 100644
+--- a/frontend/api/client.ts
++++ b/frontend/api/client.ts
+@@ -23,6 +23,7 @@ const apiClient: AxiosInstance = axios.create({
+   baseURL: getBasePath() + 'api',
+   headers: {
+     'Accept': 'application/json',
++    'X-Requested-With': 'XMLHttpRequest',
+   },
+   withCredentials: true,
+ })
+@@ -42,6 +43,11 @@ let sessionRetrying = false
+ apiClient.interceptors.response.use(
+   (response) => response,
+   async (error) => {
++    // Not logged in anymore, the page itself redirects to the login form
++    if (error.response?.status === 401) {
++      window.location.reload()
++      return Promise.reject(error)
++    }
+     if (error.response?.status === 403) {
+       const data = error.response.data
+ 
+diff --git a/frontend/components/common/ContextMenu.vue b/frontend/components/common/ContextMenu.vue
+index 3d4e543..2022ba8 100644
+--- a/frontend/components/common/ContextMenu.vue
++++ b/frontend/components/common/ContextMenu.vue
+@@ -12,7 +12,7 @@ const ui = useUiStore()
+ const fileStore = useFileStore()
+ const configStore = useConfigStore()
+ const clipboard = useClipboardStore()
+-const { getTargetOrigin } = useEditorIntegration()
++const { getTargetOrigin, selectFile } = useEditorIntegration()
+ const { t } = configStore
+ 
+ const menuRef = ref<HTMLElement>()
+@@ -68,10 +68,7 @@ onUnmounted(() => {
+ async function onSelect() {
+   if (!item.value) return
+   if (configStore.isEditorMode) {
+-    // Send file URL back to editor
+-    const url = configStore.getFileUrl(item.value.path)
+-    const origin = getTargetOrigin()
+-    window.parent.postMessage({ sender: 'fileimagemanager', url }, origin)
++    selectFile(item.value)
+   }
+   close()
+ }
+@@ -108,7 +105,7 @@ async function onPreview() {
+ async function onDownload() {
+   if (!item.value) return
+   const a = document.createElement('a')
+-  a.href = `/api/files/download?path=${encodeURIComponent(item.value.path)}`
++  a.href = filesApi.getDownloadUrl(item.value.path)
+   a.download = item.value.name
+   a.click()
+   close()
+@@ -273,7 +270,7 @@ async function onExtract() {
+ 
+         <!-- Select thumbnail (editor mode) -->
+         <button
+-          v-if="configStore.isEditorMode && !item.isDir && item.thumbnailUrl"
++          v-if="configStore.isEditorMode && configStore.editorType !== 'ckeditor' && !item.isDir && item.thumbnailUrl"
+           class="context-menu-item"
+           @click="onSelectThumbnail"
+         >
+diff --git a/frontend/components/preview/PreviewOverlay.vue b/frontend/components/preview/PreviewOverlay.vue
+index ba3db0f..16b3de0 100644
+--- a/frontend/components/preview/PreviewOverlay.vue
++++ b/frontend/components/preview/PreviewOverlay.vue
+@@ -2,6 +2,7 @@
+ import { computed } from 'vue'
+ import { useUiStore } from '@/stores/uiStore'
+ import { useConfigStore } from '@/stores/configStore'
++import { filesApi } from '@/api/files'
+ import ImagePreview from './ImagePreview.vue'
+ import MediaPlayer from './MediaPlayer.vue'
+ import TextPreview from './TextPreview.vue'
+@@ -26,7 +27,7 @@ function onBackdropClick(e: MouseEvent) {
+ function onDownload() {
+   if (!preview.value) return
+   const a = document.createElement('a')
+-  a.href = `/api/files/download?path=${encodeURIComponent(preview.value.path)}`
++  a.href = filesApi.getDownloadUrl(preview.value.path)
+   a.download = preview.value.name
+   a.click()
+ }
+diff --git a/frontend/stores/clipboardStore.ts b/frontend/stores/clipboardStore.ts
+index 1a3342c..4bbb131 100644
+--- a/frontend/stores/clipboardStore.ts
++++ b/frontend/stores/clipboardStore.ts
+@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
+ import { ref, computed } from 'vue'
+ import { operationsApi } from '@/api/files'
+ import { useFileStore } from './fileStore'
++import { useConfigStore } from './configStore'
++import { useUiStore } from './uiStore'
+ 
+ export const useClipboardStore = defineStore('clipboard', () => {
+   const hasItems = ref(false)
+@@ -32,7 +34,13 @@ export const useClipboardStore = defineStore('clipboard', () => {
+   }
+ 
+   async function paste(targetPath: string) {
+-    await operationsApi.paste(targetPath)
++    try {
++      await operationsApi.paste(targetPath)
++    } catch (err: any) {
++      await useFileStore().refresh()
++      useUiStore().alert(useConfigStore().t('Error'), err?.response?.data?.error || err?.message)
++      return
++    }
+     hasItems.value = false
+     action.value = null
+     count.value = 0
+diff --git a/frontend/stores/configStore.ts b/frontend/stores/configStore.ts
+index 2f7a2dd..461c4b6 100644
+--- a/frontend/stores/configStore.ts
++++ b/frontend/stores/configStore.ts
+@@ -31,7 +31,7 @@ export const useConfigStore = defineStore('config', () => {
+ 
+   function getFileUrl(relativePath: string): string {
+     const base = config.value?.uploadDir || '/source/'
+-    return base + relativePath
++    return base + relativePath.split('/').map(encodeURIComponent).join('/')
+   }
+ 
+   async function initialize() {
+diff --git a/frontend/stores/fileStore.ts b/frontend/stores/fileStore.ts
+index b0b04b3..fec502f 100644
+--- a/frontend/stores/fileStore.ts
++++ b/frontend/stores/fileStore.ts
+@@ -15,7 +15,9 @@ function getCookie(name: string): string | null {
+ function setCookie(name: string, value: string, days: number = 365) {
+   const expires = new Date(Date.now() + days * 864e5).toUTCString()
+   const secure = location.protocol === 'https:' ? '; Secure' : ''
+-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax${secure}`
++  // Each file manager on the site (with its own upload directory) remembers its own path
++  const path = location.pathname.substring(0, location.pathname.lastIndexOf('/') + 1)
++  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=${path}; SameSite=Lax${secure}`
+ }
+ 
+ export const useFileStore = defineStore('files', () => {
+diff --git a/src/App.php b/src/App.php
+index b2649e9..64d53ed 100644
+--- a/src/App.php
++++ b/src/App.php
+@@ -28,9 +28,9 @@ final class App
+     private array $services = [];
+ 
+     public function __construct(
+-        private readonly string $configPath,
++        private readonly string|array $configPath,
+     ) {
+-        $this->configLoader = new ConfigLoader($configPath);
++        $this->configLoader = new ConfigLoader(is_array($configPath) ? __FILE__ : $configPath);
+         $this->config = $this->configLoader->load($configPath);
+         $this->router = new Router();
+     }
+diff --git a/src/Config/ConfigLoader.php b/src/Config/ConfigLoader.php
+index b86f451..1e60d38 100644
+--- a/src/Config/ConfigLoader.php
++++ b/src/Config/ConfigLoader.php
+@@ -13,9 +13,9 @@ final class ConfigLoader
+         $this->configDir = dirname($configPath);
+     }
+ 
+-    public function load(string $configPath): AppConfig
++    public function load(string|array $configPath): AppConfig
+     {
+-        $config = $this->loadFile($configPath);
++        $config = is_array($configPath) ? $configPath : $this->loadFile($configPath);
+ 
+         // Merge ext arrays if ext_blacklist is set
+         if (!empty($config['ext_blacklist'])) {
+diff --git a/src/Controller/ImageController.php b/src/Controller/ImageController.php
+index 8b54e09..b03e8d5 100644
+--- a/src/Controller/ImageController.php
++++ b/src/Controller/ImageController.php
+@@ -64,6 +64,10 @@ final class ImageController
+         $newRelPath = ($dir === '.' || $dir === '' ? '' : $dir . '/') . $baseName . '.' . $targetExt;
+         $newFullPath = $this->config->currentPath . $newRelPath;
+ 
++        if ($newRelPath !== $path && file_exists($newFullPath)) {
++            return JsonResponse::error('A file or folder with that name already exists');
++        }
++
+         // Convert (PNG is always lossless; quality param controls compression level only)
+         $quality = match ($format) {
+             'webp' => $this->config->imageQualityWebp,
+@@ -187,7 +191,11 @@ final class ImageController
+             if (!in_array($newExt, $allowedExts, true)) {
+                 return JsonResponse::error('Only JPG, PNG, and WebP extensions are allowed');
+             }
++            $this->security->validateFilenameExtensions($newName);
+             $targetPath = $dirPrefix . $newName;
++            if ($targetPath !== $path && file_exists($this->config->currentPath . $targetPath)) {
++                return JsonResponse::error('A file or folder with that name already exists');
++            }
+         } else {
+             $targetPath = $path;
+         }
+diff --git a/src/Controller/OperationController.php b/src/Controller/OperationController.php
+index d0ad302..e4ffa1f 100644
+--- a/src/Controller/OperationController.php
++++ b/src/Controller/OperationController.php
+@@ -185,7 +185,7 @@ final class OperationController
+                 }
+             } else {
+                 if ($action === ClipboardAction::Copy) {
+-                    $this->fileSystem->duplicateFile($path, $name);
++                    $this->fileSystem->copyFile($path, $destPath);
+                 } else {
+                     $this->fileSystem->moveFile($path, $destPath);
+                 }
+diff --git a/src/Router.php b/src/Router.php
+index 934604d..5f7af9f 100644
+--- a/src/Router.php
++++ b/src/Router.php
+@@ -85,6 +85,12 @@ final class Router
+         JsonResponse::error('Not found', 404)->send();
+     }
+ 
++    /** @return array{controller: class-string, action: string}|null */
++    public function find(string $method, string $path): ?array
++    {
++        return $this->routes[$method][$path] ?? null;
++    }
++
+     private function get(string $path, string $controller, string $action): void
+     {
+         $this->routes['GET'][$path] = ['controller' => $controller, 'action' => $action];
+diff --git a/src/Service/FileSystemService.php b/src/Service/FileSystemService.php
+index 59a3890..47c0ef7 100644
+--- a/src/Service/FileSystemService.php
++++ b/src/Service/FileSystemService.php
+@@ -304,6 +304,7 @@ class FileSystemService
+ 
+         $this->security->validatePath($newFullPath);
+ 
++        $this->assertNotTaken($newFullPath, $fullPath);
+         if (!@rename($fullPath, $newFullPath)) {
+             throw new \RuntimeException('Failed to rename file');
+         }
+@@ -338,6 +339,7 @@ class FileSystemService
+ 
+         $this->security->validatePath($newFullPath);
+ 
++        $this->assertNotTaken($newFullPath, $fullPath);
+         if (!@rename($fullPath, $newFullPath)) {
+             throw new \RuntimeException('Failed to rename folder');
+         }
+@@ -371,6 +373,9 @@ class FileSystemService
+ 
+         if ($newName !== null) {
+             $newName = $this->security->sanitizeFilename($newName);
++            if (mb_strtolower(pathinfo($newName, PATHINFO_EXTENSION)) !== mb_strtolower($ext)) {
++                $newName .= '.' . $ext;
++            }
+         } else {
+             // Auto-generate copy name
+             $counter = 1;
+@@ -385,6 +390,8 @@ class FileSystemService
+ 
+         $this->security->validatePath($newFullPath);
+ 
++        $this->security->validateFilenameExtensions($newName);
++        $this->assertNotTaken($newFullPath, null);
+         if (!@copy($fullPath, $newFullPath)) {
+             throw new \RuntimeException('Failed to duplicate file');
+         }
+@@ -396,6 +403,45 @@ class FileSystemService
+         return $newRelativePath;
+     }
+ 
++    /**
++     * Copy a file to another directory, keeping its name.
++     */
++    public function copyFile(string $sourcePath, string $destPath): void
++    {
++        $sourceFull = $this->config->currentPath . $sourcePath;
++        $destFull = $this->config->currentPath . $destPath;
++
++        $this->security->validatePath($sourceFull);
++        $this->security->validatePath($destFull);
++
++        if (!is_file($sourceFull)) {
++            throw new FileNotFoundException("Source file not found: {$sourcePath}");
++        }
++
++        $this->assertNotTaken($destFull, null);
++        if (!@copy($sourceFull, $destFull)) {
++            throw new \RuntimeException('Failed to copy file');
++        }
++
++        @chmod($destFull, $this->config->filePermission);
++        $this->thumbnails->copyThumbnail($sourcePath, $destPath);
++    }
++
++    /**
++     * Never replace existing files and folders. $currentPath is the item being renamed,
++     * since changing only the case of its name finds the same item on Windows.
++     */
++    private function assertNotTaken(string $path, ?string $currentPath): void
++    {
++        if (!file_exists($path)) {
++            return;
++        }
++        if ($currentPath !== null && realpath($path) === realpath($currentPath)) {
++            return;
++        }
++        throw new \RFM\Exception\UploadException('A file or folder with that name already exists');
++    }
++
+     /**
+      * Copy a directory recursively.
+      */
+@@ -407,6 +453,11 @@ class FileSystemService
+         $this->security->validatePath($sourceFull);
+         $this->security->validatePath($destFull);
+ 
++        if (str_starts_with($this->normalizePath($destFull), $this->normalizePath($sourceFull))) {
++            throw new PathTraversalException('Cannot copy folder into itself');
++        }
++        $this->assertNotTaken($destFull, null);
++
+         $this->copyDirectoryRecursive($sourceFull, $destFull);
+ 
+         // Copy thumbnails too
+@@ -437,6 +488,7 @@ class FileSystemService
+             @mkdir($destDir, $this->config->folderPermission, true);
+         }
+ 
++        $this->assertNotTaken($destFull, null);
+         if (!@rename($sourceFull, $destFull)) {
+             throw new \RuntimeException('Failed to move file');
+         }
+@@ -474,6 +526,7 @@ class FileSystemService
+             @mkdir($destParent, $this->config->folderPermission, true);
+         }
+ 
++        $this->assertNotTaken($destFull, null);
+         if (!@rename($sourceFull, $destFull)) {
+             throw new \RuntimeException('Failed to move directory');
+         }
+diff --git a/vite.config.ts b/vite.config.ts
+index 0c08d76..d857e67 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -26,7 +26,8 @@ export default defineConfig({
+     outDir: resolve(cwd, 'public/assets'),
+     emptyOutDir: true,
+     chunkSizeWarningLimit: 1200,
+-    manifest: true,
++    manifest: 'manifest.json',
++    assetsDir: '',
+     rollupOptions: {
+       // Use JS entry directly - avoids vite:build-html plugin which breaks
+       // on Windows directory junctions (resolves symlink to real path).

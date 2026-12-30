@@ -66,7 +66,7 @@ class AuthenticateAdmin {
 			}
 			else
 			{
-				return redirect(route('admin-login') . '?return_url=' . urlencode($request->url()));
+				return redirect(route('admin-login') . '?return_url=' . urlencode($request->fullUrl()));
 			}
 		}
 
