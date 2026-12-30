@@ -32,8 +32,16 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$this->getRoutePrefix(), 
 			$this->getRepository(), 
 			[], 
-			config($this->getConfigPrefix() . '.list')
+			config($this->getConfigPrefix() . '.list') + [ 'language_dependent_fields' => $this->getLanguageDependentFieldNames() ]
 		);
+	}
+	
+	protected function getLanguageDependentFieldNames()
+	{
+		return array_values(array_unique(array_merge(
+			array_column(config($this->getConfigPrefix() . '.add.language_dependent_fields') ?? [], 'name'), 
+			array_column(config($this->getConfigPrefix() . '.edit.language_dependent_fields') ?? [], 'name')
+		)));
 	}
 	
 	public function adminAdd()

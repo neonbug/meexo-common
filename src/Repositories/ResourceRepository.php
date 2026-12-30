@@ -202,6 +202,29 @@ class ResourceRepository {
 		return $values;
 	}
 	
+	// returns names of columns that have at least one saved value
+	public function getColumnNames($table_name)
+	{
+		return Resource::where('table_name', $table_name)->distinct()->pluck('column_name')->all();
+	}
+	
+	// returns values of all rows in this format: [ id_row => [ id_language => [ 'column_name' => 'field value' ] ] ]
+	public function getTableValues($table_name, Array $column_names)
+	{
+		$resources = Resource::where('table_name', $table_name)
+			->whereIn('column_name', $column_names)
+			->toBase()
+			->get([ 'id_row', 'id_language', 'column_name', 'value' ]);
+		
+		$values = [];
+		foreach ($resources as $resource)
+		{
+			$values[$resource->id_row][$resource->id_language][$resource->column_name] = $resource->value;
+		}
+		
+		return $values;
+	}
+	
 	public function deleteValues($table_name, Array $id_rows)
 	{
 		foreach ($id_rows as $id_row) {
