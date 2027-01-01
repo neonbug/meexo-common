@@ -1,6 +1,7 @@
 <?php namespace Neonbug\Common\Providers;
 
 use \Illuminate\Routing\Router as Router;
+use Neonbug\Common\Repositories\VersionRepository;
 
 abstract class BaseServiceProvider extends \Illuminate\Support\ServiceProvider {
 
@@ -28,6 +29,35 @@ abstract class BaseServiceProvider extends \Illuminate\Support\ServiceProvider {
 		self::bootTraits();
 	}
 	
+	/**
+	 * Has to be called from register() in packages that support versions
+	 *
+	 * @param  string|null  $model  class name; null if package's config doesn't exist
+	 * @return void
+	 */
+	protected function registerVersions($model)
+	{
+		VersionRepository::registerModel($model);
+	}
+
+	/**
+	 * Adds routes for the list of versions; has to be called in package's admin group
+	 *
+	 * @return void
+	 */
+	protected function setVersionRoutes($router)
+	{
+		$router->get('preview-version/{id}/{version}', [
+			'as'   => static::PREFIX . '::admin::preview-version',
+			'uses' => static::ADMIN_CONTROLLER . '@adminPreviewVersion'
+		]);
+
+		$router->post('make-live', [
+			'as'   => static::PREFIX . '::admin::make-live',
+			'uses' => static::ADMIN_CONTROLLER . '@adminMakeLivePost'
+		]);
+	}
+
 	/**
 	 * Boot all of the bootable traits on the ServiceProvider.
 	 *

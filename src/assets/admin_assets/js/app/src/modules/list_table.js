@@ -201,6 +201,15 @@ export function createListTable($container, trans, config)
 	const $table  = $('.items-table', $container);
 	const $tbody  = $('tbody', $table);
 	const columns = config.columns;
+
+	// label for items whose newest version is a draft, next to the first text that isn't an ID
+	const version_states = config.version_states || {};
+	const label_index = columns.findIndex(function(column) { return column.type == 'text' && !column.is_id; });
+	const drawVersionLabel = function(row, i) {
+		const state = version_states[row.id];
+		if (!state || i != Math.max(label_index, 0)) return '';
+		return ' <span class="ui small label">' + escapeHtml(state == 'draft' ? trans.version_draft : trans.version_newer) + '</span>';
+	};
 	
 	let rows = config.rows.map(function(row) { return prepareRow(row, config, trans); });
 	const filter_types = columns.map(function(column, i) { return getFilterType(column, i, rows); });
@@ -287,7 +296,7 @@ export function createListTable($container, trans, config)
 			}
 			columns.forEach(function(column, i) {
 				tr += '<td class="' + (column.important ? '' : 'desktop-only') + (column.type == 'date' ? ' list-date' : '') + '">' + 
-					drawCell(row, column, i, config) + '</td>';
+					drawCell(row, column, i, config) + drawVersionLabel(row, i) + '</td>';
 			});
 			if (config.save_order_route !== null) {
 				// title is on the cell, because disabled buttons don't react to mouse

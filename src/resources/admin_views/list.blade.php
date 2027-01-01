@@ -5,7 +5,11 @@
 	$has_delete = ($delete_route != null && Route::has($delete_route));
 	$has_order  = Route::has($package_name . '::admin::save-item-order');
 
-	$table_trans = [ 'content_link' => trans('common::admin.list.content-link') ];
+	$table_trans = [
+		'content_link'  => trans('common::admin.list.content-link'),
+		'version_draft' => trans('common::admin.versions.draft-label'),
+		'version_newer' => trans('common::admin.versions.newer-label')
+	];
 	foreach ([ 'all', 'yes', 'no', 'no-items', 'range', 'previous', 'next', 'page', 'order-disabled', 'order-failed' ] as $key)
 	{
 		$table_trans[str_replace('-', '_', $key)] = trans('common::admin.list.table.' . $key);

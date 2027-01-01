@@ -13,6 +13,7 @@ class ResourceRepository {
 			$resources = Resource::where('id_language', $id_language)
 				->where('column_name', 'slug')
 				->where('value', '!=', '')
+				->where(function($query) { $this->onlyLive($query); })
 				->toBase() // plain rows load much faster than models
 				->get([ 'table_name', 'id_row', 'value' ]);
 			$this->cached_slugs[$id_language] = array();
@@ -33,12 +34,40 @@ class ResourceRepository {
 		);
 	}
 	
+	// skips texts of old versions and drafts
+	protected function onlyLive($query)
+	{
+		$this->filterRows($query, function($rows, $table) { $rows->where($table . '.is_live', true); });
+	}
+
+	// skips texts of old versions and drafts, except for drafts of items that haven't been live yet
+	protected function onlyMainRows($query)
+	{
+		$this->filterRows($query, function($rows, $table) { $rows->whereNull($table . '.id_item'); });
+	}
+
+	// only affects tables with versions
+	protected function filterRows($query, $filter)
+	{
+		foreach (VersionRepository::getModels() as $table=>$model)
+		{
+			$query->where(function($query) use ($table, $model, $filter) {
+				$query->where('resource.table_name', '!=', $table)
+					->orWhereExists(function($rows) use ($table, $model, $filter) {
+						$rows->from($table)->whereColumn($table . '.' . (new $model())->getKeyName(), 'resource.id_row');
+						$filter($rows, $table);
+					});
+			});
+		}
+	}
+
 	public function slugExists($table_name, $id_language, $value, $id_row = -1, $name = 'slug')
 	{
 		$query = Resource::where('id_language', $id_language)
 			->where('column_name', $name)
 			->where('value', $value)
-			->where('table_name', $table_name);
+			->where('table_name', $table_name)
+			->where(function($query) { $this->onlyLive($query); });
 		
 		if ($id_row != -1)
 		{
@@ -213,6 +242,7 @@ class ResourceRepository {
 	{
 		$resources = Resource::where('table_name', $table_name)
 			->whereIn('column_name', $column_names)
+			->where(function($query) { $this->onlyMainRows($query); })
 			->toBase()
 			->get([ 'id_row', 'id_language', 'column_name', 'value' ]);
 		
