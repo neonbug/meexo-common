@@ -2,6 +2,7 @@
 
 use App;
 use Route;
+use Neonbug\Common\Traits\VersionTraitInterface;
 
 /**
  * Finds content links of items for the admin list
@@ -36,6 +37,7 @@ class ContentLinkHelper {
 	public function getUrl($route_prefix, $item, $slug, $postfix = '')
 	{
 		if (mb_strlen(trim($slug ?? '')) == 0) return '';
+		if ($item instanceof VersionTraitInterface && !$item->is_live) return ''; // another item can have the same slug
 
 		// several items can have the same slug (e.g. news with dates in urls), but some packages only have routes with slugs
 		foreach ([ 'item-' . $item->{$item->getKeyName()}, $slug ] as $name)

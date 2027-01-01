@@ -257,6 +257,12 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 			$this->app->singleton('ResourceRepository', '\Neonbug\Common\Repositories\ResourceRepository');
 		}
 		
+		if (!$this->app->bound('\Neonbug\Common\Repositories\VersionRepository'))
+		{
+			$this->app->singleton('\Neonbug\Common\Repositories\VersionRepository',
+				'\Neonbug\Common\Repositories\VersionRepository');
+		}
+
 		if (!$this->app->bound('\Neonbug\Common\Helpers\AdminHelper'))
 		{
 			$this->app->singleton('\Neonbug\Common\Helpers\AdminHelper', '\Neonbug\Common\Helpers\AdminHelper');

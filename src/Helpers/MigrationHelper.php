@@ -1,5 +1,9 @@
 <?php namespace Neonbug\Common\Helpers;
 
+use DB;
+use Schema;
+use Illuminate\Database\Schema\Blueprint;
+
 class MigrationHelper {
 	
 	function loadView($package_name, $view_name, $params)
@@ -11,6 +15,42 @@ class MigrationHelper {
 		return view($view_name, $params);
 	}
 	
+	/**
+	 * Adds columns needed for versions (see VersionTrait), unless they already exist. Existing items become live and get
+	 * version number 1.
+	 */
+	function addVersionColumns($table_name)
+	{
+		$existing = Schema::getColumnListing($table_name);
+		Schema::table($table_name, function(Blueprint $table) use ($existing)
+		{
+			if (!in_array('version', $existing))         $table->integer('version')->unsigned()->default(1);
+			if (!in_array('is_live', $existing))         $table->boolean('is_live')->default(true);
+			if (!in_array('is_draft', $existing))        $table->boolean('is_draft')->default(false); // hasn't been live yet
+			if (!in_array('id_item', $existing))         $table->integer('id_item')->unsigned()->nullable()->index(); // null for the main row
+			if (!in_array('version_id_user', $existing)) $table->integer('version_id_user')->unsigned()->nullable();
+		});
+	}
+
+	/**
+	 * Deletes old versions and drafts, since they'd become separate items without these columns
+	 */
+	function removeVersionColumns($table_name, $key_name)
+	{
+		$ids = DB::table($table_name)->where('is_live', false)->pluck($key_name);
+		foreach ($ids->chunk(500) as $chunk)
+		{
+			DB::table('resource')->where('table_name', $table_name)->whereIn('id_row', $chunk)->delete();
+			DB::table($table_name)->whereIn($key_name, $chunk)->delete();
+		}
+
+		Schema::table($table_name, function(Blueprint $table)
+		{
+			$table->dropIndex([ 'id_item' ]);
+			$table->dropColumn([ 'version', 'is_live', 'is_draft', 'id_item', 'version_id_user' ]);
+		});
+	}
+
 	function insertTranslations($dir)
 	{
 		// load translations from files

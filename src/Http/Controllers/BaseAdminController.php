@@ -3,11 +3,17 @@
 use App;
 use Request;
 use Auth;
+use Cache;
+use DB;
+use DateTimeInterface;
+use Str;
 use Neonbug\Common\Helpers\ItemCache;
+use Neonbug\Common\Repositories\VersionRepository;
 
 abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 	
 	protected $admin_helper;
+	private $slug_dates = null;
 	
 	public function __construct()
 	{
@@ -22,6 +28,29 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 	abstract protected function getListTitle();
 	abstract protected function getAddTitle();
 	abstract protected function getEditTitle();
+
+	protected function supportsVersions()
+	{
+		return config($this->getConfigPrefix() . '.versioning', false) === true && VersionRepository::canHaveVersions($this->getModel());
+	}
+
+	protected function getVersionRepository()
+	{
+		return App::make('\Neonbug\Common\Repositories\VersionRepository');
+	}
+
+	// also finds items that haven't been live yet
+	protected function findItem($id)
+	{
+		return $this->getVersionRepository()->queryItems($this->getModel())->findOrFail($id);
+	}
+
+	// $number null returns the version that is opened by default
+	protected function findVersion($item, $number = null)
+	{
+		$version_repo = $this->getVersionRepository();
+		return ($number === null ? $version_repo->getVersionForEditing($item) : $version_repo->getVersion($item, $number)) ?? abort(404);
+	}
 	
 	public function adminList()
 	{
@@ -32,7 +61,10 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$this->getRoutePrefix(), 
 			$this->getRepository(), 
 			[], 
-			config($this->getConfigPrefix() . '.list') + [ 'language_dependent_fields' => $this->getLanguageDependentFieldNames() ]
+			config($this->getConfigPrefix() . '.list') + [
+				'language_dependent_fields' => $this->getLanguageDependentFieldNames(), 
+				'versioning'                => $this->supportsVersions()
+			]
 		);
 	}
 	
@@ -53,8 +85,9 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			config($this->getConfigPrefix() . '.add.language_independent_fields'), 
 			session('messages', []), 
 			$this->getRoutePrefix(), 
-			$this->getModel(), 
-			config($this->getConfigPrefix() . '.supports_preview', true)
+			$this->getModel(),
+			config($this->getConfigPrefix() . '.supports_preview', true),
+			$this->supportsVersions()
 		);
 	}
 	
@@ -92,10 +125,11 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$lang_independent_fields, 
 			$lang_dependent_fields, 
 			$route_prefix, 
-			$this->getModel(), 
-			$item, 
+			$this->getModel(),
+			$item,
 			$route_postfix,
-			true
+			true,
+			$this->getVersioning($item, $lang_independent_fields, $lang_dependent_fields, true)
 		);
 		
 		ItemCache::forgetItems($this->getPackageName());
@@ -119,9 +153,19 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 	
 	public function adminEdit($id)
 	{
-		$model = $this->getModel();
-		$item = $model::findOrFail($id);
-		
+		$item = $this->findItem($id);
+
+		$versions = null;
+		if ($this->supportsVersions())
+		{
+			$all = $this->getVersionRepository()->getVersions($item);
+			$versions = [
+				'opened'  => $this->findVersion($item, Request::query('version')),
+				'all'     => $all,
+				'authors' => $this->getVersionRepository()->getAuthors($all)
+			];
+		}
+
 		return $this->admin_helper->adminEdit(
 			$this->getPackageName(), 
 			$this->getEditTitle(), 
@@ -130,17 +174,17 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			session('messages', []), 
 			$this->getRoutePrefix(), 
 			$this->getModel(), 
-			$item, 
-			config($this->getConfigPrefix() . '.supports_preview', true)
+			$item,
+			config($this->getConfigPrefix() . '.supports_preview', true),
+			$versions
 		);
 	}
 	
 	public function adminEditPost($id)
 	{
 		$is_preview = (Request::input('preview') !== null);
-		
-		$model = $this->getModel();
-		$item = $model::findOrFail($id);
+
+		$item = $this->findItem($id);
 		
 		return $this->adminEditPostHandle(
 			$is_preview, 
@@ -169,10 +213,11 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 			$lang_independent_fields, 
 			$lang_dependent_fields, 
 			$route_prefix, 
-			$this->getModel(), 
-			$item, 
+			$this->getModel(),
+			$item,
 			$route_postfix,
-			false
+			false,
+			$this->getVersioning($item, $lang_independent_fields, $lang_dependent_fields, false)
 		);
 		
 		ItemCache::forgetItem($this->getPackageName(), $item->{$item->getKeyName()});
@@ -181,11 +226,118 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		return $retval;
 	}
 	
+	// see AdminHelper::handleAdminAddEdit
+	private function getVersioning($item, $lang_independent_fields, $lang_dependent_fields, $is_add)
+	{
+		if (!$this->supportsVersions()) return null;
+
+		$id_item = ($is_add ? -1 : $item->{$item->getKeyName()});
+		return [
+			'base'            => ($is_add ? null : $this->findVersion($item, Request::input('version'))),
+			'is_draft'        => Request::input('draft') !== null,
+			'find_taken_slug' => function($version, $texts) use ($id_item, $lang_independent_fields, $lang_dependent_fields) {
+				return $this->findTakenSlug($version, $texts, $id_item, $lang_independent_fields, $lang_dependent_fields);
+			}
+		];
+	}
+
+	/**
+	 * Returns a slug that is already used by another live item, or null if there are none
+	 *
+	 * @param array $texts [ id_language => [ 'field_name' => 'value' ] ]
+	 */
+	protected function findTakenSlug($version, $texts, $id_item, $lang_independent_fields, $lang_dependent_fields)
+	{
+		$this->slug_dates = [];
+		foreach ($lang_independent_fields as $field)
+		{
+			if ($field['type'] != 'date') continue;
+			$value = $version->{$field['name']};
+			$this->slug_dates[$field['name']] = ($value instanceof DateTimeInterface ? $value->format('Y-m-d') : (string)$value);
+		}
+
+		try
+		{
+			foreach ($lang_dependent_fields as $field)
+			{
+				if ($field['type'] != 'slug') continue;
+				foreach ($texts as $id_language=>$values)
+				{
+					$slug = $values[$field['name']] ?? '';
+					if ($slug != '' && $this->slugExists($id_language, $slug, $id_item, $field['name'])) return $slug;
+				}
+			}
+		}
+		finally
+		{
+			$this->slug_dates = null;
+		}
+		return null;
+	}
+
+	public function adminMakeLivePost()
+	{
+		if (!$this->supportsVersions()) abort(404);
+
+		$item    = $this->findItem(Request::input('id'));
+		$id      = $item->{$item->getKeyName()};
+		$version = $this->findVersion($item, intval(Request::input('version')));
+
+		$taken_slug = $this->findTakenSlug(
+			$version,
+			App::make('ResourceRepository')->getValues($version->getTableName(), $version->{$version->getKeyName()}),
+			$id,
+			config($this->getConfigPrefix() . '.edit.language_independent_fields'),
+			config($this->getConfigPrefix() . '.edit.language_dependent_fields')
+		);
+		$redirect = redirect(route($this->getRoutePrefix() . '::admin::edit', [ $id, 'version' => $version->version ]));
+		if ($taken_slug !== null)
+		{
+			return $redirect->withErrors([ 'general' => trans('common::admin.versions.errors.slug-not-live', [ 'slug' => $taken_slug ]) ]);
+		}
+
+		DB::transaction(function() use ($item, $version) {
+			$this->getVersionRepository()->makeLive($item, $version->version);
+		});
+
+		ItemCache::forgetItem($this->getPackageName(), $id);
+		ItemCache::forgetItems($this->getPackageName());
+
+		return $redirect->with([
+			'messages' => [ trans('common::admin.versions.messages.made-live', [ 'version' => $version->version ]) ]
+		]);
+	}
+
+	public function adminPreviewVersion($id, $version)
+	{
+		if (!$this->supportsVersions() || config($this->getConfigPrefix() . '.supports_preview', true) !== true) abort(404);
+
+		$version = $this->findVersion($this->findItem($id), $version);
+		$id_row  = $version->{$version->getKeyName()};
+		$texts   = App::make('ResourceRepository')->getValues($version->getTableName(), $id_row);
+
+		// the same data as in AdminHelper::handleAdminPreview; values of language independent fields are already in the row
+		$key = Str::random(10);
+		Cache::put($this->getRoutePrefix() . '::admin::preview::' . $key, [
+			'id_item'                         => $id_row,
+			'fields'                          => $texts,
+			'id_user'                         => Auth::user()->id_user,
+			'allowed_lang_independent_fields' => [],
+			'allowed_lang_dependent_fields'   => array_values(array_unique(array_merge([], ...array_map('array_keys', array_values($texts)))))
+		], 10 * 60);
+
+		return redirect(route($this->getRoutePrefix() . '::preview', [ $key ]));
+	}
+
 	private function adminEditPreviewPost($id)
 	{
-		$model = $this->getModel();
-		$item = $model::findOrFail($id);
-		
+		$item = $this->findItem($id);
+		if ($this->supportsVersions())
+		{
+			$version = $this->findVersion($item, Request::input('version'));
+			$id      = $version->{$version->getKeyName()};
+		}
+
 		$retval = $this->admin_helper->handleAdminPreview(
 			Request::input('field', []), //first level keys are language ids, second level are field names
 			(Request::file('field') == null ? [] : Request::file('field')), //first level keys are language ids, second level are field names
@@ -204,7 +356,7 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		$model = $this->getModel();
 		
 		$id   = Request::input('id');
-		$item = $model::findOrFail($id);
+		$item = $this->findItem($id);
 		
 		$this->admin_helper->deleteItem($id, $model, $item->getKeyName());
 		
@@ -226,7 +378,16 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		return [ 'valid' => $valid ];
 	}
 
-	// packages can override this if slugs can repeat; values of date fields are in the request as dates[field_name]
+	// values of item's date fields, in case slugs only have to be unique within a date
+	protected function getSlugDates()
+	{
+		if ($this->slug_dates !== null) return $this->slug_dates;
+
+		$dates = Request::input('dates', []);
+		return (is_array($dates) ? $dates : []);
+	}
+
+	// packages can override this if slugs can repeat (see getSlugDates)
 	protected function slugExists($id_language, $slug, $id_item, $field_name)
 	{
 		return App::make('ResourceRepository')
@@ -248,7 +409,7 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		
 		$ord = 0;
 		foreach ($ids as $id) {
-			$item = $model::find($id);
+			$item = $this->getVersionRepository()->queryItems($model)->find($id);
 			if ($item === null) continue;
 			
 			$ord_fields = $model::getOrdFields();

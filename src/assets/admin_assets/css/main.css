@@ -503,3 +503,57 @@ body
 				{
 					margin: 0px;
 				}
+
+.versions-layout > .versions-panel
+{
+	margin-top: 24px;
+	background-color: #f9fafb;
+}
+	.versions-panel > .version
+	{
+		padding: 12px 0px;
+		border-top: 1px solid rgba(34, 36, 38, 0.15);
+	}
+		.version > .version-info
+		{
+			margin: 6px 0px;
+			color: rgba(0, 0, 0, 0.6);
+		}
+			.version-info > span + span
+			{
+				margin-left: 8px;
+			}
+		.version > .version-buttons
+		{
+			display: flex;
+			flex-wrap: wrap;
+			gap: 4px;
+		}
+			.version-buttons .ui.button
+			{
+				margin: 0px;
+			}
+@media (min-width: 1200px) {
+	.versions-layout
+	{
+		display: flex;
+		align-items: flex-start;
+		gap: 24px;
+	}
+		.versions-layout > .form
+		{
+			flex: 1 1 0px;
+			min-width: 0px;
+		}
+		/* stays in place when the form is scrolled */
+		.versions-layout > .versions-panel
+		{
+			position: sticky;
+			top: 24px;
+			flex: 0 0 auto;
+			width: 310px;
+			max-height: calc(100vh - 48px);
+			margin: 1rem 0px 0px; /* same as the form's first element */
+			overflow-y: auto;
+		}
+}

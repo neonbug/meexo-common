@@ -243,6 +243,7 @@ function initSaveButton() {
 		else
 		{
 			$('.save-button').addClass('loading').attr('disabled', 'disabled');
+			$('.draft-button').addClass('disabled'); // without the attribute, so that its value is still sent
 		}
 	});
 	

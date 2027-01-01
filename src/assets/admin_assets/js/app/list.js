@@ -2962,6 +2962,15 @@ var list = (() => {
     const $table = $(".items-table", $container);
     const $tbody = $("tbody", $table);
     const columns = config.columns;
+    const version_states = config.version_states || {};
+    const label_index = columns.findIndex(function(column) {
+      return column.type == "text" && !column.is_id;
+    });
+    const drawVersionLabel = function(row, i) {
+      const state2 = version_states[row.id];
+      if (!state2 || i != Math.max(label_index, 0)) return "";
+      return ' <span class="ui small label">' + escapeHtml(state2 == "draft" ? trans.version_draft : trans.version_newer) + "</span>";
+    };
     let rows = config.rows.map(function(row) {
       return prepareRow(row, config, trans);
     });
@@ -3054,7 +3063,7 @@ var list = (() => {
           tr += '<td class="collapsing"><a href="#" class="ui label red only-icon delete-item" data-id-item="' + id + '"><i class="trash icon"></i></a></td>';
         }
         columns.forEach(function(column, i) {
-          tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config) + "</td>";
+          tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config) + drawVersionLabel(row, i) + "</td>";
         });
         if (config.save_order_route !== null) {
           tr += "<td" + (can_reorder ? "" : ' class="list-order-disabled" title="' + escapeHtml(trans.order_disabled) + '"') + '><button class="ui icon button items-order-handle" type="button"' + (can_reorder ? "" : " disabled") + ">&#x21C5;</button></td>";

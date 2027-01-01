@@ -59,9 +59,31 @@
 @stop
 
 @section('content')
+	@if (($versions ?? null) !== null)
+		<div class="versions-layout">
+	@endif
 	<form class="ui form add" method="POST" enctype="multipart/form-data" autocomplete="off">
 		<input type="hidden" name="_token" value="{{ csrf_token() }}" />
 		
+		@if (($versions ?? null) !== null)
+			<?php
+			$id_item = $item->{$item->getKeyName()};
+			$live    = $versions['all']->firstWhere('is_live', true);
+			?>
+			<input type="hidden" name="version" value="{{ $versions['opened']->version }}" />
+
+			@if ($live === null)
+				<div class="ui warning visible message">{{ trans('common::admin.versions.notice-never-live') }}</div>
+			@elseif (!$versions['opened']->is_live)
+				<div class="ui warning visible message">
+					{{ trans('common::admin.versions.notice-not-live',
+						[ 'version' => $versions['opened']->version, 'live' => $live->version ]) }}
+					<a href="{{ route($prefix . '::admin::edit', [ $id_item, 'version' => $live->version ]) }}">
+						{{ trans('common::admin.versions.open-live') }}</a>
+				</div>
+			@endif
+		@endif
+
 		<div class="ui top attached tabular menu">
 			<?php
 			$active_class = 'active';
@@ -138,12 +160,21 @@
 			<i class="icon checkmark"></i>
 			{{ trans('common::admin.add.save-button') }}
 		</button>
+		@if ($supports_versions ?? false)
+			<button type="submit" name="draft" value="1" class="draft-button ui button">
+				{{ trans('common::admin.versions.save-draft') }}
+			</button>
+		@endif
 		@if (!isSet($supports_preview) || $supports_preview === true)
 			<button type="submit" formaction="?preview" formtarget="_blank" class="preview-button ui button">
 				{{ trans('common::admin.add.preview-button') }}
 			</button>
 		@endif
 	</form>
+	@if (($versions ?? null) !== null)
+			@include('common_admin::versions')
+		</div>
+	@endif
 	<div class="ui small modal errors-modal">
 		<div class="content">
 			{{ trans('common::admin.add.error-dialog-message') }}

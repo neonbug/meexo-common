@@ -9760,6 +9760,7 @@ var add = (() => {
             $(".preview-button").removeClass("loading");
           } else {
             $(".save-button").addClass("loading").attr("disabled", "disabled");
+            $(".draft-button").addClass("disabled");
           }
         });
         $(".preview-button").click(function() {
