@@ -2850,14 +2850,28 @@ var list = (() => {
     template.innerHTML = html;
     return template.content.textContent.trim();
   }
+  function drawContentLinks(links, trans) {
+    const locales = Object.keys(links);
+    if (locales.length > 1) {
+      return '<span class="content-links">' + locales.map(function(locale) {
+        return links[locale] == "" ? "<span>" + escapeHtml(locale) + "</span>" : '<a href="' + escapeHtml(links[locale]) + '">' + escapeHtml(locale) + "</a>";
+      }).join(" ") + "</span>";
+    }
+    const url = links[locales[0]] || "";
+    return url == "" ? "<span>/</span>" : '<a href="' + escapeHtml(url) + '">' + escapeHtml(trans.content_link) + "</a>";
+  }
   function prepareRow(row, config, trans) {
     const item = { id: row[0], values: [], texts: [], html: [] };
     config.columns.forEach(function(column, i) {
-      const html = column.html ? row[i + 1][1] : null;
+      let html = column.html ? row[i + 1][1] : null;
       let value = column.html ? row[i + 1][0] : row[i + 1];
       let text = null;
       if (html !== null) text = htmlToText(html);
       else if (column.type == "text") text = value;
+      if (column.type == "content-link") {
+        if (html === null) html = drawContentLinks(value, trans);
+        value = Object.values(value).join(" ");
+      }
       if (value === null) value = text;
       if (column.type == "boolean") value = value ? 1 : 0;
       item.values.push(value);
@@ -2873,7 +2887,7 @@ var list = (() => {
       return row.texts[i] != "";
     }) ? "text" : null;
   }
-  function drawCell(row, column, i, config, trans) {
+  function drawCell(row, column, i, config) {
     if (row.html[i] !== null) return row.html[i];
     const value = row.values[i];
     switch (column.type) {
@@ -2883,8 +2897,6 @@ var list = (() => {
         return escapeHtml(formatDate(value, config.date_pattern));
       case "image":
         return value == "" ? "" : '<img src="' + escapeHtml(value) + '" loading="lazy" />';
-      case "content-link":
-        return value == "" ? "<span>/</span>" : '<a href="' + escapeHtml(value) + '">' + escapeHtml(trans.content_link) + "</a>";
     }
     return escapeHtml(value);
   }
@@ -3042,7 +3054,7 @@ var list = (() => {
           tr += '<td class="collapsing"><a href="#" class="ui label red only-icon delete-item" data-id-item="' + id + '"><i class="trash icon"></i></a></td>';
         }
         columns.forEach(function(column, i) {
-          tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config, trans) + "</td>";
+          tr += '<td class="' + (column.important ? "" : "desktop-only") + (column.type == "date" ? " list-date" : "") + '">' + drawCell(row, column, i, config) + "</td>";
         });
         if (config.save_order_route !== null) {
           tr += "<td" + (can_reorder ? "" : ' class="list-order-disabled" title="' + escapeHtml(trans.order_disabled) + '"') + '><button class="ui icon button items-order-handle" type="button"' + (can_reorder ? "" : " disabled") + ">&#x21C5;</button></td>";

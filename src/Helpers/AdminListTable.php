@@ -207,6 +207,7 @@ class AdminListTable {
 	{
 		$field = $this->fields[$field_name];
 		$value = $this->getValue($item, $field_name, $field);
+		if ($field['type'] == 'content-link') return implode(' ', $value);
 		return ($value === null ? trim(strip_tags($this->renderView($item, $field_name, $field))) : $value);
 	}
 
@@ -230,8 +231,7 @@ class AdminListTable {
 
 		if ($field['type'] == 'content-link')
 		{
-			$route_name = $this->params['route_prefix'] . '::slug::' . $item->slug;
-			return (mb_strlen(trim($item->slug ?? '')) == 0 || !Route::has($route_name) ? '' : route($route_name));
+			return App::make('\Neonbug\Common\Helpers\ContentLinkHelper')->getLinks($item, $this->params['route_prefix']);
 		}
 
 		$value = $item->$field_name;

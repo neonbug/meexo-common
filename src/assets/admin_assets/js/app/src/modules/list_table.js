@@ -36,6 +36,23 @@ function htmlToText(html)
 	return template.content.textContent.trim();
 }
 
+// links contain an address for each locale, which is empty if the item isn't accessible in that language;
+// sites with their own list view use content-link.blade.php instead, so it has to be changed as well
+function drawContentLinks(links, trans)
+{
+	const locales = Object.keys(links);
+	if (locales.length > 1) {
+		return '<span class="content-links">' + locales.map(function(locale) {
+			return (links[locale] == '' ? '<span>' + escapeHtml(locale) + '</span>' :
+				'<a href="' + escapeHtml(links[locale]) + '">' + escapeHtml(locale) + '</a>');
+		}).join(' ') + '</span>';
+	}
+
+	const url = links[locales[0]] || '';
+	return (url == '' ? '<span>/</span>' :
+		'<a href="' + escapeHtml(url) + '">' + escapeHtml(trans.content_link) + '</a>');
+}
+
 /*
 Each row is transformed into:
 {
@@ -50,13 +67,17 @@ function prepareRow(row, config, trans)
 	const item = { id: row[0], values: [], texts: [], html: [] };
 	
 	config.columns.forEach(function(column, i) {
-		const html = (column.html ? row[i + 1][1] : null);
+		let html   = (column.html ? row[i + 1][1] : null);
 		let value  = (column.html ? row[i + 1][0] : row[i + 1]);
 		let text   = null;
 		
 		if (html !== null) text = htmlToText(html);
 		else if (column.type == 'text') text = value;
 		
+		if (column.type == 'content-link') {
+			if (html === null) html = drawContentLinks(value, trans);
+			value = Object.values(value).join(' ');
+		}
 		if (value === null) value = text;
 		if (column.type == 'boolean') value = (value ? 1 : 0);
 		
@@ -75,7 +96,7 @@ function getFilterType(column, i, rows)
 	return (rows.some(function(row) { return row.texts[i] != ''; }) ? 'text' : null);
 }
 
-function drawCell(row, column, i, config, trans)
+function drawCell(row, column, i, config)
 {
 	if (row.html[i] !== null) return row.html[i];
 	
@@ -88,9 +109,6 @@ function drawCell(row, column, i, config, trans)
 			return escapeHtml(formatDate(value, config.date_pattern));
 		case 'image':
 			return (value == '' ? '' : '<img src="' + escapeHtml(value) + '" loading="lazy" />');
-		case 'content-link':
-			return (value == '' ? '<span>/</span>' : 
-				'<a href="' + escapeHtml(value) + '">' + escapeHtml(trans.content_link) + '</a>');
 	}
 	return escapeHtml(value);
 }
@@ -269,7 +287,7 @@ export function createListTable($container, trans, config)
 			}
 			columns.forEach(function(column, i) {
 				tr += '<td class="' + (column.important ? '' : 'desktop-only') + (column.type == 'date' ? ' list-date' : '') + '">' + 
-					drawCell(row, column, i, config, trans) + '</td>';
+					drawCell(row, column, i, config) + '</td>';
 			});
 			if (config.save_order_route !== null) {
 				// title is on the cell, because disabled buttons don't react to mouse

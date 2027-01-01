@@ -401,6 +401,18 @@ body
 	{
 		white-space: nowrap;
 	}
+	.content-links
+	{
+		white-space: nowrap;
+	}
+		.content-links > *
+		{
+			margin-right: 5px;
+		}
+		.content-links > span
+		{
+			color: rgba(34, 36, 38, 0.35);
+		}
 	.items-table .items-order-handle
 	{
 		cursor: move;
