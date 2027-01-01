@@ -27,18 +27,23 @@ class ContentLinkHelper {
 			$is_current = ($current_language != null && $current_language->id_language == $language->id_language);
 
 			$links[$language->locale] = ($is_current ?
-				$this->getUrl($route_prefix, $item->slug) :
-				$this->getUrl($route_prefix, $this->getSlug($item, $language->id_language), '::' . $language->locale));
+				$this->getUrl($route_prefix, $item, $item->slug) :
+				$this->getUrl($route_prefix, $item, $this->getSlug($item, $language->id_language), '::' . $language->locale));
 		}
 		return $links;
 	}
 
-	protected function getUrl($route_prefix, $slug, $postfix = '')
+	public function getUrl($route_prefix, $item, $slug, $postfix = '')
 	{
 		if (mb_strlen(trim($slug ?? '')) == 0) return '';
 
-		$route_name = $route_prefix . '::slug::' . $slug . $postfix;
-		return (Route::has($route_name) ? route($route_name) : '');
+		// several items can have the same slug (e.g. news with dates in urls), but some packages only have routes with slugs
+		foreach ([ 'item-' . $item->{$item->getKeyName()}, $slug ] as $name)
+		{
+			$route_name = $route_prefix . '::slug::' . $name . $postfix;
+			if (Route::has($route_name)) return route($route_name);
+		}
+		return '';
 	}
 
 	// slugs are loaded for the whole table, so that lists don't need a query for each item
