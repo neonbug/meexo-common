@@ -221,9 +221,16 @@ abstract class BaseAdminController extends \App\Http\Controllers\Controller {
 		$name        = Request::input('name', 'slug');
 		$id_item     = Request::input('id_item') ?? -1; //-1 when adding a new item
 		
-		$valid = !App::make('ResourceRepository')->slugExists($this->getRoutePrefix(), $id_language, $value, $id_item, $name);
+		$valid = !$this->slugExists($id_language, $value, $id_item, $name);
 		
 		return [ 'valid' => $valid ];
+	}
+
+	// packages can override this if slugs can repeat; values of date fields are in the request as dates[field_name]
+	protected function slugExists($id_language, $slug, $id_item, $field_name)
+	{
+		return App::make('ResourceRepository')
+			->slugExists($this->getRoutePrefix(), $id_language, $slug, $id_item, $field_name);
 	}
 	
 	public function adminSaveItemOrderPost()

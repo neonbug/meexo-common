@@ -38,6 +38,28 @@ function initSlugs() {
 			updateSlug($(item), generate_from);
 		}
 	});
+
+	// urls can contain dates, so a different date can make a slug valid or invalid
+	getDateInputs().change(function() {
+		$('[data-type="slug"]').each(function(idx, item) {
+			if (item.value.length > 0) checkSlug($(item));
+		});
+	});
+}
+
+// hidden inputs with values of language independent date fields
+function getDateInputs() {
+	return $('input[type="hidden"][name^="field[-1]"]').filter(function() {
+		return $('[data-type="date"][data-date-rel="' + this.name + '"]').length > 0;
+	});
+}
+
+function getDates() {
+	var dates = {};
+	getDateInputs().each(function(idx, item) {
+		dates[item.name.replace(/^field\[-1\]\[(.+)\]$/, '$1')] = item.value;
+	});
+	return dates;
 }
 
 function updateSlug(slug_field, generate_from_field) {
@@ -75,6 +97,7 @@ function checkSlug(slug_field) {
 			id_language: slug_field.data('id-language'), 
 			id_item: app_data.config.id_item, 
 			name: field_name,
+			dates: getDates(),
 		};
 		
 		current_ajax_requests[name] = $.post(app_data.config.check_slug_route, post_data, 

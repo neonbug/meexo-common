@@ -3,7 +3,6 @@
 use App;
 use DateTimeImmutable;
 use DateTimeInterface;
-use Route;
 use Neonbug\Common\Models\Language;
 use Neonbug\Common\Traits\PasswordTraitInterface;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -235,7 +234,7 @@ class AdminListExport {
 
 		if ($type == 'content-link')
 		{
-			$this->setLink($sheet, $position, $this->getContentUrl($value, $column['language']));
+			$this->setLink($sheet, $position, $this->getContentUrl($item, $value, $column['language']));
 		}
 		elseif ($type == 'image')
 		{
@@ -303,10 +302,10 @@ class AdminListExport {
 		return strtolower($pattern);
 	}
 
-	protected function getContentUrl($slug, $language)
+	protected function getContentUrl($item, $slug, $language)
 	{
-		$route_name = $this->params['route_prefix'] . '::slug::' . $slug . ($language === null ? '' : '::' . $language->locale);
-		return (Route::has($route_name) ? route($route_name) : '');
+		return App::make('\Neonbug\Common\Helpers\ContentLinkHelper')
+			->getUrl($this->params['route_prefix'], $item, $slug, $language === null ? '' : '::' . $language->locale);
 	}
 
 	protected function htmlToText($html)
