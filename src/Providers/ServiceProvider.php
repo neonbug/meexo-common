@@ -267,6 +267,11 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 			$this->app->singleton('\Neonbug\Common\Helpers\CommonHelper', '\Neonbug\Common\Helpers\CommonHelper');
 		}
 		
+		if (!$this->app->bound('\Neonbug\Common\Helpers\ContentLinkHelper'))
+		{
+			$this->app->singleton('\Neonbug\Common\Helpers\ContentLinkHelper', '\Neonbug\Common\Helpers\ContentLinkHelper');
+		}
+
 		if (!$this->app->bound('\Neonbug\Common\Helpers\MigrationHelper'))
 		{
 			$this->app->singleton('\Neonbug\Common\Helpers\MigrationHelper', '\Neonbug\Common\Helpers\MigrationHelper');
